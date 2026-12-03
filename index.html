@@ -1997,12 +1997,16 @@
         <input type="text" id="projectName" placeholder="Project name" class="field-input">
       </div>
       <div style="display:flex; align-items:center; gap:6px; min-height:28px;">
-        <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0;">Client</label>
-        <input type="text" id="client" placeholder="Client name" class="field-input">
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; min-height:28px;">
         <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0;">Prepared By</label>
         <input type="text" id="preparedBy" value="Matt Draus" class="field-input">
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; min-height:28px;">
+        <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0;">Client Company</label>
+        <input type="text" id="client" placeholder="Company name" class="field-input">
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; min-height:28px;">
+        <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0;">Client Contact</label>
+        <input type="text" id="clientContact" placeholder="Contact name" class="field-input">
       </div>
       <div style="display:flex; align-items:center; gap:6px; min-height:28px; grid-column:1/-1;">
         <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0;">Address</label>
@@ -2015,6 +2019,14 @@
       <div style="display:flex; align-items:center; gap:6px; min-height:28px;">
         <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0;">Installation</label>
         <input type="text" id="anticipatedInstallation" placeholder="Q1 2028" class="field-input">
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; min-height:28px; grid-column:1/-1;">
+        <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0;" title="Single roof area only: prints as the title of the Roof comparison page. Leave blank for the standard title.">Report Headline</label>
+        <input type="text" id="reportHeadline" maxlength="160" placeholder="Optional · single roof area only — prints as the comparison page title" class="field-input">
+      </div>
+      <div style="display:flex; align-items:flex-start; gap:6px; min-height:28px; grid-column:1/-1;">
+        <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0; padding-top:6px;" title="Single roof area only: prints under the comparison table. Leave blank to omit.">Report Summary</label>
+        <textarea id="reportSummary" rows="2" maxlength="700" placeholder="Optional · single roof area only — prints under the comparison table" class="field-input" style="resize:vertical; min-height:44px; font-family:inherit; line-height:1.4;"></textarea>
       </div>
       <div style="display:flex; align-items:center; gap:6px; min-height:28px; display:none;" id="singleRoofAreaRow" aria-hidden="true">
         <label style="font-size:11px; color:#666; white-space:nowrap; width:110px; flex-shrink:0;">Roof Area (SF) *</label>
@@ -2091,6 +2103,37 @@
     <div id="roofAreaPickers"></div>
   </div>
 
+  <div class="section" id="stormwaterPanel">
+    <div class="section-head">
+      <div class="section-title-text">Other Stormwater Options <span class="selected-count">optional report page — tick the options to include</span></div>
+      <span id="swReportStatus" style="font-size:12px; font-weight:600; color:#64748b; white-space:nowrap;"></span>
+    </div>
+    <style>
+      #stormwaterPanel .sw-grid { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:8px 14px; }
+      #stormwaterPanel .sw-field { display:flex; flex-direction:column; gap:3px; }
+      #stormwaterPanel .sw-field label { font-size:11px; color:#666; }
+      #stormwaterPanel .sw-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-top:10px; padding-top:8px; border-top:1px solid #eee; font-size:12px; }
+      #stormwaterPanel .sw-row-label { font-size:11px; color:#666; width:110px; flex-shrink:0; }
+      #stormwaterPanel .sw-check { display:flex; align-items:center; gap:4px; cursor:pointer; }
+      #stormwaterPanel .sw-check input { accent-color:#6B2D8B; }
+      #stormwaterPanel .sw-small { width:96px; }
+      #stormwaterPanel select.field-input { width:auto; }
+      #stormwaterPanel .sw-note { margin-top:10px; font-size:12px; color:#475569; }
+      #stormwaterPanel .sw-table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }
+      #stormwaterPanel .sw-table th { text-align:left; background:#f1f5f9; color:#334155; padding:5px 8px; border-bottom:1px solid #e2e8f0; }
+      #stormwaterPanel .sw-table td { padding:5px 8px; border-bottom:1px solid #e2e8f0; }
+      #stormwaterPanel .sw-table .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+      #stormwaterPanel .sw-pr td { background:#f3ecf8; }
+      #stormwaterPanel .sw-inc { width:70px; text-align:center; }
+      #stormwaterPanel .sw-inc input { accent-color:#6B2D8B; width:15px; height:15px; cursor:pointer; }
+      #stormwaterPanel .sw-off td:not(.sw-inc) { color:#94a3b8; }
+      #stormwaterPanel .sw-tag { font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; background:#1e293b; color:#fff; border-radius:999px; padding:1px 7px; margin-left:4px; }
+      #stormwaterPanel .sw-muted { color:#64748b; font-size:11px; }
+      @media (max-width: 800px) { #stormwaterPanel .sw-grid { grid-template-columns:1fr 1fr; } #stormwaterPanel .sw-field { grid-column:span 1 !important; } }
+    </style>
+    <div id="stormwaterPanelBody"></div>
+  </div>
+
   <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
     <button class="btn btn-secondary" id="saveProjectBtn">Save Project</button>
     <button class="btn btn-secondary" id="exportBackupBtn">Export Backup (JSON)</button>
@@ -2143,13 +2186,13 @@
         <tr class="data-row">
           <td style="font-weight:500;">Hoisting Rate</td>
           <td style="color:#888; font-size:11px;">Installation logistics</td>
-          <td><input type="number" id="hoistingRate" step="0.01" value="93.50" style="width:70px;padding:2px 4px;font-size:12px;border:1px solid #ccc;border-radius:2px;text-align:right;"> $/pallet</td>
+          <td><input type="number" id="hoistingRate" step="0.01" value="98.18" style="width:70px;padding:2px 4px;font-size:12px;border:1px solid #ccc;border-radius:2px;text-align:right;"> $/pallet</td>
           <td style="font-size:10px; color:#888;">Assumes $6,000 allowance per day; cost/SF = hoisting rate ÷ SF per pallet.</td>
         </tr>
         <tr class="data-row">
           <td style="font-weight:500;">Labor Rate</td>
           <td style="color:#888; font-size:11px;">Installation logistics</td>
-          <td><input type="number" id="laborRate" step="0.01" value="105.00" style="width:70px;padding:2px 4px;font-size:12px;border:1px solid #ccc;border-radius:2px;text-align:right;"> $/MH</td>
+          <td><input type="number" id="laborRate" step="0.01" value="110.25" style="width:70px;padding:2px 4px;font-size:12px;border:1px solid #ccc;border-radius:2px;text-align:right;"> $/MH</td>
           <td style="font-size:10px; color:#888;">Installed cost = labor rate ÷ install SF per man-hour.</td>
         </tr>
         <tr class="data-row">
@@ -2213,6 +2256,7 @@
         <tr class="data-row">
           <td colspan="4" style="padding:4px 8px;">
             <button class="btn btn-secondary" id="resetSettingsBtn" style="font-size:11px; padding:3px 10px;">Reset Cost Assumptions to Defaults</button>
+            <span style="font-size:11px; color:#64748b; margin-left:8px;">Defaults: 2027 price book (2026 + 5% on materials, labor and hoisting)</span>
           </td>
         </tr>
         </tbody>
@@ -2287,31 +2331,31 @@
 // QB ITEMS REFERENCE
 // ============================================================
 const QB_ITEMS = {
-  'QB1': { name: 'Sedum mat', matCost: 4.25, hoistQty: 400, installQty: 128, depth: 0.5, dryPsf: 3.07, satPsf: 5.12, unit: 'SF', tags: ['vegetation'] },
-  'QB6': { name: '4" washed river rock', matCost: 2.00, hoistQty: 81, installQty: 75, depth: 4, dryPsf: 33.29, satPsf: 43.70, unit: 'SF', tags: ['aggregate'] },
-  'QB9': { name: 'Pavers on pedestals', matCost: 10.00, hoistQty: 60, installQty: 64, depth: 3, dryPsf: 25, satPsf: 28, unit: 'SF', tags: ['paver'] },
-  'QB11': { name: 'GRS 1.5"', matCost: 1.39, hoistQty: 161, installQty: 161, depth: 1.5, dryPsf: 6.88, satPsf: 10.63, unit: 'SF', tags: ['growing_media'] },
-  'QB13': { name: 'GRS 2.5"', matCost: 2.31, hoistQty: 129.6, installQty: 129.6, depth: 2.5, dryPsf: 11.46, satPsf: 17.71, unit: 'SF', tags: ['growing_media'] },
-  'QB15': { name: 'GRS 3.5"', matCost: 3.24, hoistQty: 92.57, installQty: 92.57, depth: 3.5, dryPsf: 16.04, satPsf: 24.79, unit: 'SF', tags: ['growing_media'] },
-  'QB16': { name: 'GRS 4"', matCost: 3.70, hoistQty: 81, installQty: 81, depth: 4, dryPsf: 18.33, satPsf: 28.33, unit: 'SF', tags: ['growing_media'] },
-  'QB17': { name: 'GRS 4.5"', matCost: 4.17, hoistQty: 72, installQty: 72, depth: 4.5, dryPsf: 20.63, satPsf: 31.88, unit: 'SF', tags: ['growing_media'] },
-  'QB19': { name: 'GRS 5.5"', matCost: 4.63, hoistQty: 64.8, installQty: 64.8, depth: 5.5, dryPsf: 22.92, satPsf: 35.42, unit: 'SF', tags: ['growing_media'] },
-  'QB20': { name: 'GRS 6"', matCost: 5.56, hoistQty: 54, installQty: 54, depth: 6, dryPsf: 27.5, satPsf: 42.5, unit: 'SF', tags: ['growing_media'] },
-  'QB23': { name: 'GRS 7.5"', matCost: 6.94, hoistQty: 43.2, installQty: 43.2, depth: 7.5, dryPsf: 34.38, satPsf: 53.13, unit: 'SF', tags: ['growing_media'] },
-  'QB24': { name: 'GRS 8"', matCost: 7.41, hoistQty: 40.5, installQty: 40.5, depth: 8, dryPsf: 36.67, satPsf: 56.67, unit: 'SF', tags: ['growing_media'] },
-  'QB26': { name: 'GRS 12"', matCost: 11.11, hoistQty: 27, installQty: 27, depth: 12, dryPsf: 55, satPsf: 85, unit: 'SF', tags: ['growing_media'] },
-  'QB30': { name: 'NMW 1"', matCost: 1.96, hoistQty: 645.6, installQty: 646, depth: 1, dryPsf: 0.82, satPsf: 5.58, unit: 'SF', tags: ['mineral_wool'] },
-  'QB31': { name: 'NMW 2"', matCost: 3.92, hoistQty: 323, installQty: 323, depth: 2, dryPsf: 1.64, satPsf: 9.52, unit: 'SF', tags: ['mineral_wool'] },
-  'QB32': { name: 'NMW 3"', matCost: 5.88, hoistQty: 216, installQty: 216, depth: 3, dryPsf: 2.46, satPsf: 24.3, unit: 'SF', tags: ['mineral_wool'] },
-  'QB33': { name: 'Filter Fabric', matCost: 0.50, hoistQty: 3000, installQty: 1000, depth: 0.05, dryPsf: 0.01, satPsf: 0.02, unit: 'SF', tags: ['filter_fabric'] },
-  'QB34': { name: 'Root Barrier', matCost: 1.00, hoistQty: 1750, installQty: 650, depth: 0.05, dryPsf: 0.01, satPsf: 0.02, unit: 'SF', tags: ['root_barrier'] },
-  'QB36': { name: 'HC 1"', matCost: 2.50, hoistQty: 2560, installQty: 576, depth: 1, dryPsf: 0.33, satPsf: 6.2, unit: 'SF', tags: ['honeycomb'] },
-  'QB37': { name: 'HC 2"', matCost: 4.75, hoistQty: 1280, installQty: 448, depth: 2, dryPsf: 0.66, satPsf: 12.4, unit: 'SF', tags: ['honeycomb'] },
-  'QB38': { name: 'HC 3"', matCost: 7.03, hoistQty: 832, installQty: 320, depth: 3, dryPsf: 1.00, satPsf: 18.6, unit: 'SF', tags: ['honeycomb'] },
-  'QB39': { name: 'HC 4"', matCost: 9.75, hoistQty: 640, installQty: 256, depth: 4, dryPsf: 1.33, satPsf: 24.8, unit: 'SF', tags: ['honeycomb'] },
-  'QB40': { name: 'DL-5 Detention Layer', matCost: 2.88, hoistQty: 2152, installQty: 500, depth: 0.2, dryPsf: 0.2, satPsf: 0.96, unit: 'SF', tags: ['detention_layer'] },
-  'QB42': { name: 'Drainage Panel 0.5"', matCost: 1.00, hoistQty: 1500, installQty: 750, depth: 0.5, dryPsf: 0.20, satPsf: 0.70, unit: 'SF', tags: ['drainage_panel'] },
-  'QB43': { name: 'Drainage Panel 1"', matCost: 1.50, hoistQty: 1500, installQty: 750, depth: 1, dryPsf: 0.30, satPsf: 1.20, unit: 'SF', tags: ['drainage_panel_1in', 'drainage_panel'] },
+  'QB1': { name: 'Sedum mat', matCost: 4.46, hoistQty: 400, installQty: 128, depth: 0.5, dryPsf: 3.07, satPsf: 5.12, unit: 'SF', tags: ['vegetation'] },
+  'QB6': { name: '4" washed river rock', matCost: 2.10, hoistQty: 81, installQty: 75, depth: 4, dryPsf: 33.29, satPsf: 43.70, unit: 'SF', tags: ['aggregate'] },
+  'QB9': { name: 'Pavers on pedestals', matCost: 10.50, hoistQty: 60, installQty: 64, depth: 3, dryPsf: 25, satPsf: 28, unit: 'SF', tags: ['paver'] },
+  'QB11': { name: 'GRS 1.5"', matCost: 1.46, hoistQty: 161, installQty: 161, depth: 1.5, dryPsf: 6.88, satPsf: 10.63, unit: 'SF', tags: ['growing_media'] },
+  'QB13': { name: 'GRS 2.5"', matCost: 2.43, hoistQty: 129.6, installQty: 129.6, depth: 2.5, dryPsf: 11.46, satPsf: 17.71, unit: 'SF', tags: ['growing_media'] },
+  'QB15': { name: 'GRS 3.5"', matCost: 3.40, hoistQty: 92.57, installQty: 92.57, depth: 3.5, dryPsf: 16.04, satPsf: 24.79, unit: 'SF', tags: ['growing_media'] },
+  'QB16': { name: 'GRS 4"', matCost: 3.89, hoistQty: 81, installQty: 81, depth: 4, dryPsf: 18.33, satPsf: 28.33, unit: 'SF', tags: ['growing_media'] },
+  'QB17': { name: 'GRS 4.5"', matCost: 4.38, hoistQty: 72, installQty: 72, depth: 4.5, dryPsf: 20.63, satPsf: 31.88, unit: 'SF', tags: ['growing_media'] },
+  'QB19': { name: 'GRS 5.5"', matCost: 4.86, hoistQty: 64.8, installQty: 64.8, depth: 5.5, dryPsf: 22.92, satPsf: 35.42, unit: 'SF', tags: ['growing_media'] },
+  'QB20': { name: 'GRS 6"', matCost: 5.84, hoistQty: 54, installQty: 54, depth: 6, dryPsf: 27.5, satPsf: 42.5, unit: 'SF', tags: ['growing_media'] },
+  'QB23': { name: 'GRS 7.5"', matCost: 7.29, hoistQty: 43.2, installQty: 43.2, depth: 7.5, dryPsf: 34.38, satPsf: 53.13, unit: 'SF', tags: ['growing_media'] },
+  'QB24': { name: 'GRS 8"', matCost: 7.78, hoistQty: 40.5, installQty: 40.5, depth: 8, dryPsf: 36.67, satPsf: 56.67, unit: 'SF', tags: ['growing_media'] },
+  'QB26': { name: 'GRS 12"', matCost: 11.67, hoistQty: 27, installQty: 27, depth: 12, dryPsf: 55, satPsf: 85, unit: 'SF', tags: ['growing_media'] },
+  'QB30': { name: 'NMW 1"', matCost: 2.06, hoistQty: 645.6, installQty: 646, depth: 1, dryPsf: 0.82, satPsf: 5.58, unit: 'SF', tags: ['mineral_wool'] },
+  'QB31': { name: 'NMW 2"', matCost: 4.12, hoistQty: 323, installQty: 323, depth: 2, dryPsf: 1.64, satPsf: 9.52, unit: 'SF', tags: ['mineral_wool'] },
+  'QB32': { name: 'NMW 3"', matCost: 6.17, hoistQty: 216, installQty: 216, depth: 3, dryPsf: 2.46, satPsf: 24.3, unit: 'SF', tags: ['mineral_wool'] },
+  'QB33': { name: 'Filter Fabric', matCost: 0.53, hoistQty: 3000, installQty: 1000, depth: 0.05, dryPsf: 0.01, satPsf: 0.02, unit: 'SF', tags: ['filter_fabric'] },
+  'QB34': { name: 'Root Barrier', matCost: 1.05, hoistQty: 1750, installQty: 650, depth: 0.05, dryPsf: 0.01, satPsf: 0.02, unit: 'SF', tags: ['root_barrier'] },
+  'QB36': { name: 'HC 1"', matCost: 2.63, hoistQty: 2560, installQty: 576, depth: 1, dryPsf: 0.33, satPsf: 6.2, unit: 'SF', tags: ['honeycomb'] },
+  'QB37': { name: 'HC 2"', matCost: 4.99, hoistQty: 1280, installQty: 448, depth: 2, dryPsf: 0.66, satPsf: 12.4, unit: 'SF', tags: ['honeycomb'] },
+  'QB38': { name: 'HC 3"', matCost: 7.38, hoistQty: 832, installQty: 320, depth: 3, dryPsf: 1.00, satPsf: 18.6, unit: 'SF', tags: ['honeycomb'] },
+  'QB39': { name: 'HC 4"', matCost: 10.24, hoistQty: 640, installQty: 256, depth: 4, dryPsf: 1.33, satPsf: 24.8, unit: 'SF', tags: ['honeycomb'] },
+  'QB40': { name: 'DL-5 Detention Layer', matCost: 3.02, hoistQty: 2152, installQty: 500, depth: 0.2, dryPsf: 0.2, satPsf: 0.96, unit: 'SF', tags: ['detention_layer'] },
+  'QB42': { name: 'Drainage Panel 0.5"', matCost: 1.05, hoistQty: 1500, installQty: 750, depth: 0.5, dryPsf: 0.20, satPsf: 0.70, unit: 'SF', tags: ['drainage_panel'] },
+  'QB43': { name: 'Drainage Panel 1"', matCost: 1.58, hoistQty: 1500, installQty: 750, depth: 1, dryPsf: 0.30, satPsf: 1.20, unit: 'SF', tags: ['drainage_panel_1in', 'drainage_panel'] },
   // Edging + drain enclosures populated from catalogs below (QB45–QB65)
 };
 
@@ -2320,33 +2364,33 @@ const QB_ITEMS = {
 const ACCESSORY_HEIGHTS = [4, 6, 8, 10, 12, 14, 16];
 
 const EDGING_CATALOG = {
-  4:  { qbId: 'QB45', matCost: 14.00, hoistQty: 2000, installQty: 1000 },
-  6:  { qbId: 'QB46', matCost: 17.00, hoistQty: 2000, installQty: 900  },
-  8:  { qbId: 'QB47', matCost: 22.00, hoistQty: 1750, installQty: 800  },
-  10: { qbId: 'QB48', matCost: 26.00, hoistQty: 1500, installQty: 600  },
-  12: { qbId: 'QB49', matCost: 35.00, hoistQty: 1200, installQty: 500  },
-  14: { qbId: 'QB50', matCost: 42.00, hoistQty: 1100, installQty: 400  },
-  16: { qbId: 'QB51', matCost: 50.00, hoistQty: 1000, installQty: 400  },
+  4:  { qbId: 'QB45', matCost: 14.70, hoistQty: 2000, installQty: 1000 },
+  6:  { qbId: 'QB46', matCost: 17.85, hoistQty: 2000, installQty: 900  },
+  8:  { qbId: 'QB47', matCost: 23.10, hoistQty: 1750, installQty: 800  },
+  10: { qbId: 'QB48', matCost: 27.30, hoistQty: 1500, installQty: 600  },
+  12: { qbId: 'QB49', matCost: 36.75, hoistQty: 1200, installQty: 500  },
+  14: { qbId: 'QB50', matCost: 44.10, hoistQty: 1100, installQty: 400  },
+  16: { qbId: 'QB51', matCost: 52.50, hoistQty: 1000, installQty: 400  },
 };
 
 const STD_ENC_CATALOG = {
-  4:  { qbId: 'QB52', matCost: 200.00, hoistQty: 6000, installQty: 3000 },
-  6:  { qbId: 'QB53', matCost: 300.00, hoistQty: 6000, installQty: 3000 },
-  8:  { qbId: 'QB54', matCost: 400.00, hoistQty: 5000, installQty: 2500 },
-  10: { qbId: 'QB55', matCost: 450.00, hoistQty: 5000, installQty: 2500 },
-  12: { qbId: 'QB56', matCost: 500.00, hoistQty: 4000, installQty: 2500 },
-  14: { qbId: 'QB57', matCost: 550.00, hoistQty: 4000, installQty: 2000 },
-  16: { qbId: 'QB58', matCost: 600.00, hoistQty: 4000, installQty: 2000 },
+  4:  { qbId: 'QB52', matCost: 210.00, hoistQty: 6000, installQty: 3000 },
+  6:  { qbId: 'QB53', matCost: 315.00, hoistQty: 6000, installQty: 3000 },
+  8:  { qbId: 'QB54', matCost: 420.00, hoistQty: 5000, installQty: 2500 },
+  10: { qbId: 'QB55', matCost: 472.50, hoistQty: 5000, installQty: 2500 },
+  12: { qbId: 'QB56', matCost: 525.00, hoistQty: 4000, installQty: 2500 },
+  14: { qbId: 'QB57', matCost: 577.50, hoistQty: 4000, installQty: 2000 },
+  16: { qbId: 'QB58', matCost: 630.00, hoistQty: 4000, installQty: 2000 },
 };
 
 const PR_ENC_CATALOG = {
-  4:  { qbId: 'QB59', matCost: 650.00,  hoistQty: 6000, installQty: 3000 },
-  6:  { qbId: 'QB60', matCost: 750.00,  hoistQty: 6000, installQty: 3000 },
-  8:  { qbId: 'QB61', matCost: 800.00,  hoistQty: 5000, installQty: 2500 },
-  10: { qbId: 'QB62', matCost: 900.00,  hoistQty: 5000, installQty: 2500 },
-  12: { qbId: 'QB63', matCost: 1000.00, hoistQty: 4000, installQty: 2500 },
-  14: { qbId: 'QB64', matCost: 1100.00, hoistQty: 4000, installQty: 2000 },
-  16: { qbId: 'QB65', matCost: 1200.00, hoistQty: 4000, installQty: 2000 },
+  4:  { qbId: 'QB59', matCost: 682.50,  hoistQty: 6000, installQty: 3000 },
+  6:  { qbId: 'QB60', matCost: 787.50,  hoistQty: 6000, installQty: 3000 },
+  8:  { qbId: 'QB61', matCost: 840.00,  hoistQty: 5000, installQty: 2500 },
+  10: { qbId: 'QB62', matCost: 945.00,  hoistQty: 5000, installQty: 2500 },
+  12: { qbId: 'QB63', matCost: 1050.00, hoistQty: 4000, installQty: 2500 },
+  14: { qbId: 'QB64', matCost: 1155.00, hoistQty: 4000, installQty: 2000 },
+  16: { qbId: 'QB65', matCost: 1260.00, hoistQty: 4000, installQty: 2000 },
 };
 
 (function registerAccessoryQbItems() {
@@ -2478,6 +2522,12 @@ function defaultEdgingPrice(inches) {
 //              manufacturer retained water for drainage cores / E2398 analog)
 //   sat      = fully saturated / peak transient (detention for HC)
 
+// ── Price book ─────────────────────────────────────────────────────────────
+// 2027 defaults = 2026 defaults + 5% on every material price, edging/enclosure price, labor and hoisting rate
+// (rounded to the cent). Markups, per-profile price overrides and the other-options allowances are unchanged.
+const PRICE_BOOK = { year: 2027, basedOn: 2026, increasePct: 5 };
+const PRICE_BOOK_2026 = { laborRate: 105, hoistingRate: 93.5, material: {"vegetation": 4.25, "growing_media": 0.93, "mineral_wool": 1.96, "honeycomb": 2.5, "detention_layer": 2.88, "drainage_panel": 1.0, "drainage_panel_1in": 1.5, "filter_fabric": 0.5, "root_barrier": 1.0, "paver": 10.0, "aggregate": 2.0, "edging_4": 14.0, "edging_6": 17.0, "edging_8": 22.0, "edging_10": 26.0, "edging_12": 35.0, "edging_14": 42.0, "edging_16": 50.0, "std_drain_enclosure_4": 200.0, "std_drain_enclosure_6": 300.0, "std_drain_enclosure_8": 400.0, "std_drain_enclosure_10": 450.0, "std_drain_enclosure_12": 500.0, "std_drain_enclosure_14": 550.0, "std_drain_enclosure_16": 600.0, "pr_drain_enclosure_4": 650.0, "pr_drain_enclosure_6": 750.0, "pr_drain_enclosure_8": 800.0, "pr_drain_enclosure_10": 900.0, "pr_drain_enclosure_12": 1000.0, "pr_drain_enclosure_14": 1100.0, "pr_drain_enclosure_16": 1200.0} };
+
 const DEFAULT_MATERIAL_PROPS = {
   vegetation: {
     label: 'Vegetation — Sedum Mat',
@@ -2490,7 +2540,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   5.12,
     source: 'purple-roof.com/specs | FLL B.2 & ASTM F1815/E2399',
     labRef: 'Source not cited by manufacturer — industry reference value',
-    purchasePrice: 4.25,
+    purchasePrice: 4.46,
     priceUnit: '$/SF',
     installSFperMH: 128,
     hoistSFperPallet: 400,
@@ -2506,7 +2556,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   89.76,
     source: 'Lab #19100013-1 | Turf & Soil Diagnostics | 10/16/2019 | ASTM E2399 & F1815',
     labRef: 'ES Intensive mix. Lab test on file. Purchase $/SF/in is editable for regional delivered soil cost adjustment.',
-    purchasePrice: 0.93,
+    purchasePrice: 0.98,
     priceUnit: '$/SF/in',
     installSFperMH: 324,
     hoistSFperPallet: 324,
@@ -2522,7 +2572,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   74.12,
     source: 'Lab #17120050-1 | Turf & Soil Diagnostics | 12/22/2017 | ASTM E2397',
     labRef: 'Lab test on file.',
-    purchasePrice: 1.96,
+    purchasePrice: 2.06,
     priceUnit: '$/SF/in',
     installSFperMH: 646,
     hoistSFperPallet: 645.6,
@@ -2538,7 +2588,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   58.29,
     source: 'GRD current data | Green Roof Specialty Products | Culpeper, VA',
     labRef: 'HC does not retain water. Saturated = peak detention (transient). E2399 = same as dry.',
-    purchasePrice: 2.50,
+    purchasePrice: 2.63,
     priceUnit: '$/SF/in',
     installSFperMH: 576,
     hoistSFperPallet: 2560,
@@ -2554,7 +2604,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   0.96,
     source: 'GRD current data | Green Roof Specialty Products | Culpeper, VA',
     labRef: 'Lab test on file.',
-    purchasePrice: 2.88,
+    purchasePrice: 3.02,
     priceUnit: '$/SF',
     installSFperMH: 500,
     hoistSFperPallet: 2152,
@@ -2572,7 +2622,7 @@ const DEFAULT_MATERIAL_PROPS = {
     compressionPsf: 15000,
     source: 'Manufacturer-derived',
     labRef: 'Manufacturer-derived. Dry weight from published roll weight; saturated/design dead load includes published drainage-core water-retention capacity. ASTM E2399 not applicable to geocomposite drainage layers; ASTM E2398 is the applicable water-retention test.',
-    purchasePrice: 1.00,
+    purchasePrice: 1.05,
     priceUnit: '$/SF',
     installSFperMH: 750,
     hoistSFperPallet: 1500,
@@ -2590,7 +2640,7 @@ const DEFAULT_MATERIAL_PROPS = {
     compressionPsf: 9000,
     source: 'Manufacturer-derived',
     labRef: 'Manufacturer-derived. Dry weight from published roll weight; saturated/design dead load includes published drainage-core water-retention capacity. ASTM E2399 not applicable to geocomposite drainage layers; ASTM E2398 is the applicable water-retention test.',
-    purchasePrice: 1.50,
+    purchasePrice: 1.58,
     priceUnit: '$/SF',
     installSFperMH: 750,
     hoistSFperPallet: 1500,
@@ -2606,7 +2656,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   0.02,
     source: 'green-roof-estimator.netlify.app component database',
     labRef: 'Not lab-tested.',
-    purchasePrice: 0.50,
+    purchasePrice: 0.53,
     priceUnit: '$/SF',
     installSFperMH: 1000,
     hoistSFperPallet: 3000,
@@ -2622,7 +2672,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   0.02,
     source: 'green-roof-estimator.netlify.app component database',
     labRef: 'Optional. Include when waterproofing requires root protection. Counted in cost & weight.',
-    purchasePrice: 1.00,
+    purchasePrice: 1.05,
     priceUnit: '$/SF',
     installSFperMH: 650,
     hoistSFperPallet: 1750,
@@ -2638,7 +2688,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   25.0,
     source: 'purple-roof.com/specs | green-roof-estimator.netlify.app',
     labRef: 'Pavers and pedestals do not absorb water. All states equal. Source: PV/PP product listings.',
-    purchasePrice: 10.00,
+    purchasePrice: 10.50,
     priceUnit: '$/SF',
     installSFperMH: 64,
     hoistSFperPallet: 60,
@@ -2654,7 +2704,7 @@ const DEFAULT_MATERIAL_PROPS = {
     sat:   131.10,
     source: 'purple-roof.com/specs | green-roof-estimator.netlify.app',
     labRef: 'AG item data. Default ballast depth = 4 in over underlying layers. Purchase $/SF is for 4" installed depth (scaled from 3" catalog).',
-    purchasePrice: 2.00,
+    purchasePrice: 2.10,
     priceUnit: '$/SF',
     installSFperMH: 75,
     hoistSFperPallet: 81,
@@ -3512,8 +3562,8 @@ let roofAreas = [
 ];
 let activeAreaId = 'ra1';
 let globalSettings = {
-  hoistingRate: 93.50,
-  laborRate: 105.00,
+  hoistingRate: 98.18,
+  laborRate: 110.25,
   // Two markup rates — both editable in GLOBALS tab
   markupDirect: 1.30,       // Direct purchase: 30% on direct costs (default)
   markupSSW:    1.15,       // Single Source Warranty adder: additional 15% on top of direct price
@@ -4039,17 +4089,17 @@ function syncSingleRoofAreaInput() {
 
 function initExtendedMaterialProps() {
   const QB_DEFAULT_COSTS = {
-    vegetation:      { purchasePrice: 4.25,  installSFperMH: 128,  hoistSFperPallet: 400   },
-    growing_media:   { purchasePrice: 0.93,  installSFperMH: 324,  hoistSFperPallet: 324   },
-    mineral_wool:    { purchasePrice: 1.96,  installSFperMH: 646,  hoistSFperPallet: 645.6 },
-    honeycomb:       { purchasePrice: 2.50,  installSFperMH: 576,  hoistSFperPallet: 2560  },
-    detention_layer: { purchasePrice: 2.88,  installSFperMH: 500,  hoistSFperPallet: 2152  },
-    drainage_panel:     { purchasePrice: 1.00,  installSFperMH: 750,  hoistSFperPallet: 1500  },
-    drainage_panel_1in: { purchasePrice: 1.50,  installSFperMH: 750,  hoistSFperPallet: 1500  },
-    filter_fabric:   { purchasePrice: 0.50,  installSFperMH: 1000, hoistSFperPallet: 3000  },
-    root_barrier:    { purchasePrice: 1.00,  installSFperMH: 650,  hoistSFperPallet: 1750  },
-    paver:           { purchasePrice: 10.00, installSFperMH: 64,   hoistSFperPallet: 60    },
-    aggregate:          { purchasePrice: 2.00,  installSFperMH: 75,   hoistSFperPallet: 81    },
+    vegetation:      { purchasePrice: 4.46,  installSFperMH: 128,  hoistSFperPallet: 400   },
+    growing_media:   { purchasePrice: 0.98,  installSFperMH: 324,  hoistSFperPallet: 324   },
+    mineral_wool:    { purchasePrice: 2.06,  installSFperMH: 646,  hoistSFperPallet: 645.6 },
+    honeycomb:       { purchasePrice: 2.63,  installSFperMH: 576,  hoistSFperPallet: 2560  },
+    detention_layer: { purchasePrice: 3.02,  installSFperMH: 500,  hoistSFperPallet: 2152  },
+    drainage_panel:     { purchasePrice: 1.05,  installSFperMH: 750,  hoistSFperPallet: 1500  },
+    drainage_panel_1in: { purchasePrice: 1.58,  installSFperMH: 750,  hoistSFperPallet: 1500  },
+    filter_fabric:   { purchasePrice: 0.53,  installSFperMH: 1000, hoistSFperPallet: 3000  },
+    root_barrier:    { purchasePrice: 1.05,  installSFperMH: 650,  hoistSFperPallet: 1750  },
+    paver:           { purchasePrice: 10.50, installSFperMH: 64,   hoistSFperPallet: 60    },
+    aggregate:          { purchasePrice: 2.10,  installSFperMH: 75,   hoistSFperPallet: 81    },
   };
   // Seed catalog accessory sizes (edging + drain enclosures)
   const seedCatalog = (entries) => {
@@ -4100,7 +4150,7 @@ function initExtendedMaterialProps() {
       Number(g.installSFperMH) === 100 &&
       Number(g.hoistSFperPallet) === 108;
     if (looksLikeLegacy3in) {
-      g.purchasePrice = 2.00;
+      g.purchasePrice = 2.10;
       g.installSFperMH = 75;
       g.hoistSFperPallet = 81;
     }
@@ -4118,7 +4168,7 @@ function initExtendedMaterialProps() {
   }
   // Old default for 0.5" DR was $1.50/SF; that SKU is now $1.00 and 1" is $1.50.
   if (materialProps.drainage_panel && Number(materialProps.drainage_panel.purchasePrice) === 1.5) {
-    materialProps.drainage_panel.purchasePrice = 1.00;
+    materialProps.drainage_panel.purchasePrice = 1.05;
   }
   const looksLikeLegacyDrWeights = (mp, dry, e2399, sat) =>
     mp && Number(mp.dry) === dry && Number(mp.e2399) === e2399 && Number(mp.sat) === sat;
@@ -4155,10 +4205,14 @@ function collectProjectFormData() {
   return {
     name: document.getElementById('projectName')?.value || '',
     client: document.getElementById('client')?.value || '',
+    clientContact: document.getElementById('clientContact')?.value || '',
     address: document.getElementById('projectAddress')?.value || '',
     preparedBy: document.getElementById('preparedBy')?.value || '',
     date: document.getElementById('reportDate')?.value || '',
     anticipatedInstallation: document.getElementById('anticipatedInstallation')?.value || '',
+    headline: document.getElementById('reportHeadline')?.value || '',
+    summary: document.getElementById('reportSummary')?.value || '',
+    stormwater: JSON.parse(JSON.stringify(stormwaterState)),
   };
 }
 
@@ -4174,6 +4228,13 @@ function applyProjectFormData(project) {
   setVal('preparedBy', project.preparedBy);
   setVal('reportDate', project.date);
   setVal('anticipatedInstallation', project.anticipatedInstallation);
+  // Headline / summary are job-specific: always overwrite so a loaded job never keeps another job's text
+  stormwaterState = normalizeStormwaterState(project.stormwater);
+  try { renderStormwaterPanel(); } catch (e) { /* panel not ready yet */ }
+  [['clientContact', 'clientContact'], ['reportHeadline', 'headline'], ['reportSummary', 'summary']].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = project[key] != null ? String(project[key]) : '';
+  });
 }
 
 function applyPricingModeToUI(mode) {
@@ -4224,6 +4285,7 @@ async function init() {
   }
   renderComparisonTable();
   renderProjectTotalPanel();
+  setupStormwaterPanel();
   if (fromShare) {
     setTimeout(async () => {
       try {
@@ -4250,6 +4312,30 @@ function ensureReportDateToday() {
   if (!el.value) {
     el.value = new Date().toISOString().split('T')[0];
   }
+}
+
+/**
+ * One-time move of the saved working copy from the 2026 price book to 2027.
+ * Values still at the 2026 default take the 2027 default; values typed in by hand are kept.
+ * Shared links and backups are snapshots and keep the prices they were made with.
+ */
+function migrateSavedCostsToPriceBook() {
+  const same = (a, b) => a != null && b != null && Math.abs(Number(a) - Number(b)) < 0.005;
+  const catalogDefaults = Object.assign({}, buildEdgingMaterialEntries(), buildStdEncMaterialEntries(), buildPrEncMaterialEntries());
+  let moved = 0, kept = 0;
+  Object.entries(PRICE_BOOK_2026.material).forEach(([key, oldPrice]) => {
+    const mp = materialProps[key];
+    const def = DEFAULT_MATERIAL_PROPS[key] || catalogDefaults[key];
+    if (!mp || !def) return;
+    if (same(mp.purchasePrice, oldPrice)) { mp.purchasePrice = def.purchasePrice; moved++; }
+    else if (mp.purchasePrice != null) kept++;
+  });
+  const newRate = { laborRate: 110.25, hoistingRate: 98.18 };
+  Object.keys(newRate).forEach(k => {
+    if (same(globalSettings[k], PRICE_BOOK_2026[k])) { globalSettings[k] = newRate[k]; moved++; }
+    else if (globalSettings[k] != null) kept++;
+  });
+  console.info(`[price book] moved ${moved} saved costs to ${PRICE_BOOK.year}; kept ${kept} custom values`);
 }
 
 function loadFromStorage() {
@@ -4289,6 +4375,7 @@ function loadFromStorage() {
       // Remove obsolete extrapolated sizes (18/20/24) if present
       ['edging_18', 'edging_20', 'edging_24'].forEach(k => { delete materialProps[k]; });
     }
+    if ((data.priceBook || 2026) < PRICE_BOOK.year) migrateSavedCostsToPriceBook();
     if (Array.isArray(data.roofAreas) && data.roofAreas.length) {
       roofAreas = data.roofAreas.map((a, i) => hydrateRoofArea(a, i));
     }
@@ -4341,6 +4428,7 @@ function saveToStorage() {
     settings: globalSettings,
     overrides: projectCostOverrides,
     materialProps: materialProps,
+    priceBook: PRICE_BOOK.year,
     showSecondRoofArea,
     multiAreaMode,
     roofAreas,
@@ -4389,6 +4477,7 @@ function collectSharePayload() {
     settings: globalSettings,
     overrides: projectCostOverrides,
     materialProps: materialProps,
+    priceBook: PRICE_BOOK.year,
     showSecondRoofArea,
     multiAreaMode,
     roofAreas: roofAreasForShare(roofAreas),
@@ -4500,7 +4589,7 @@ function applySharePayload(data) {
   const prep = document.getElementById('reportPreparedBy');
   if (co) co.value = globalSettings.companyName || 'Sempergreen USA';
   if (prep) prep.value = globalSettings.reportPreparedBy || 'Matt Draus';
-  if (document.getElementById('hoistingRate')) document.getElementById('hoistingRate').value = globalSettings.hoistingRate ?? 93.50;
+  if (document.getElementById('hoistingRate')) document.getElementById('hoistingRate').value = globalSettings.hoistingRate ?? 98.18;
   if (document.getElementById('laborRate')) document.getElementById('laborRate').value = globalSettings.laborRate ?? 105;
   if (document.getElementById('markupDirect')) document.getElementById('markupDirect').value = globalSettings.markupDirect ?? 1.30;
   if (document.getElementById('markupSSW')) document.getElementById('markupSSW').value = globalSettings.markupSSW ?? 1.15;
@@ -4688,10 +4777,13 @@ function getProjectInfoForReport() {
     name: document.getElementById('projectName').value || 'Unnamed Project',
     number: '',
     client: document.getElementById('client').value || '',
+    clientContact: (document.getElementById('clientContact')?.value || '').trim(),
     address: document.getElementById('projectAddress').value || '',
     preparedBy: document.getElementById('preparedBy').value || globalSettings.reportPreparedBy || 'Matt Draus',
     date: document.getElementById('reportDate').value || new Date().toISOString().split('T')[0],
     anticipatedInstallation: document.getElementById('anticipatedInstallation')?.value || '',
+    headline: (document.getElementById('reportHeadline')?.value || '').trim(),
+    summary: (document.getElementById('reportSummary')?.value || '').trim(),
     roofArea: getTotalProjectSF()
   };
 }
@@ -5043,10 +5135,10 @@ function buildReportComparisonTableHTML(profiles, roofArea, roleMap, baselineId)
     // no cost rows
   } else if (pricingMode === 'direct') {
     rows.push({ label: 'F&I Direct $/SF', key: 'fiDirectSf', format: (v) => `$${v.toFixed(2)}`, strong: true });
-    rows.push({ label: 'Installed Total', key: 'totalCostDirect', format: (v) => `$${v.toLocaleString('en-US', {maximumFractionDigits: 0})}`, strong: true });
+    rows.push({ label: 'Est. Installed Total', key: 'totalCostDirect', format: (v) => `$${v.toLocaleString('en-US', {maximumFractionDigits: 0})}`, strong: true });
   } else if (pricingMode === 'ssw') {
     rows.push({ label: 'F&I SSW $/SF', key: 'fiSSWSf', format: (v) => `$${v.toFixed(2)}`, strong: true });
-    rows.push({ label: 'Installed Total', key: 'totalCostSSW', format: (v) => `$${v.toLocaleString('en-US', {maximumFractionDigits: 0})}`, strong: true });
+    rows.push({ label: 'Est. Installed Total', key: 'totalCostSSW', format: (v) => `$${v.toLocaleString('en-US', {maximumFractionDigits: 0})}`, strong: true });
   } else {
     rows.push({ label: 'F&I Direct $/SF', key: 'fiDirectSf', format: (v) => `$${v.toFixed(2)}` });
     rows.push({ label: 'F&I SSW $/SF', key: 'fiSSWSf', format: (v) => `$${v.toFixed(2)}` });
@@ -5946,8 +6038,8 @@ function buildProfileSheetHTML(profile, projectInfo, opts = {}) {
     const gs = globalSettings;
     const mDirect = gs.markupDirect ?? 1.30;
     const mSSW = gs.markupSSW ?? 1.15;
-    const hoistRate = gs.hoistingRate ?? 93.50;
-    const laborRate = gs.laborRate ?? 105.00;
+    const hoistRate = gs.hoistingRate ?? 98.18;
+    const laborRate = gs.laborRate ?? 110.25;
     const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const money0 = (n) => '$' + Math.round(n).toLocaleString('en-US');
     const noteList = 'margin:0;padding-left:14px;font-size:9.5px;line-height:1.4;color:#333;';
@@ -6015,8 +6107,8 @@ function buildReportAppendixHTML(projectInfo, opts = {}) {
   const gs = globalSettings;
   const mDirect = gs.markupDirect ?? 1.30;
   const mSSW = gs.markupSSW ?? 1.15;
-  const hoistRate = gs.hoistingRate ?? 93.50;
-  const laborRate = gs.laborRate ?? 105.00;
+  const hoistRate = gs.hoistingRate ?? 98.18;
+  const laborRate = gs.laborRate ?? 110.25;
   const coreKeys = ['vegetation', 'growing_media', 'mineral_wool', 'honeycomb', 'detention_layer', 'drainage_panel', 'drainage_panel_1in', 'filter_fabric', 'root_barrier', 'paver', 'aggregate'];
 
   const td = 'padding:3px 6px;border-bottom:1px solid #e6e6e0;';
@@ -6054,7 +6146,10 @@ function buildReportAppendixHTML(projectInfo, opts = {}) {
     </tr>`
   ).join('');
 
-  let html = `<div class="appendix-page print-sheet" id="${opts.sheetId || 'rpt-appendix'}" style="position:relative;">`;
+  const bodyOnly = !!opts.bodyOnly;
+  let html = '';
+  if (!bodyOnly) {
+  html += `<div class="appendix-page print-sheet" id="${opts.sheetId || 'rpt-appendix'}" style="position:relative;">`;
   html += sheetAnchorSpans(opts.extraAnchors);
   html += buildReportTabRailHTML(opts.tabs, opts.activeIds);
   html += buildReportLogoBarHTML(true);
@@ -6063,6 +6158,7 @@ function buildReportAppendixHTML(projectInfo, opts = {}) {
     <div style="font-size:22px; font-weight:800; letter-spacing:0.04em; line-height:1.1; margin-top:2px;">APPENDIX</div>
     <div style="font-size:11px; margin-top:4px; color:rgba(255,255,255,0.75);">${projectInfo.name || 'Project'} · ${projectInfo.date || ''} · ${projectInfo.preparedBy || gs.reportPreparedBy || ''}</div>
   </div>`;
+  }
 
   html += '<div class="appendix-block" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">';
   html += `<div style="padding:8px 10px;border:1px solid #c8c8be;background:#f7f7f3;">
@@ -6113,72 +6209,1271 @@ function buildReportAppendixHTML(projectInfo, opts = {}) {
     Sources: GRS Lab #19100013-1 (ASTM E2399 &amp; F1815) · NMW Lab #17120050-1 (ASTM E2397) · HC/DL GRD Culpeper VA · VEG purple-roof.com/specs.
     Confirm structural loads with the project SE.${includePricing ? ' Costs are relative industry averages, not a job-specific bid.' : ''}
   </div>`;
+  if (!bodyOnly) html += '</div>';
+  return html;
+}
+
+
+// Report v2 stylesheet — shared by the on-screen preview and the print/PDF frame.
+// Sizes are in em off .rpt2-page so one rule set scales to both. Tokens follow BRANDING.md.
+const REPORT_V2_CSS = `
+  .rpt2-page {
+    --n-900:#0f172a; --n-800:#1e293b; --n-700:#334155; --n-600:#475569; --n-500:#64748b;
+    --n-400:#94a3b8; --n-300:#cbd5e1; --n-200:#e2e8f0; --n-100:#f1f5f9; --n-50:#f8fafc;
+    --pr:#6B2D8B; --pr-dark:#4f1f6a; --pr-light:#f3ecf8; --pr-mid:#c9a9dc;
+    --ret:#1e40af; --rule: color-mix(in srgb, #c9a9dc 38%, #e2e8f0);
+    font-family: Inter, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 9pt; line-height: 1.45; color: var(--n-800);
+    font-variant-numeric: tabular-nums;
+    display: flex !important; flex-direction: column;
+    min-height: 9.85in;
+  }
+  .report-preview-scroll .rpt2-page { font-size: 15.5px; }
+  .rpt2-page .rpt2-body { flex: 1 1 auto; min-height: 0; }
+  .rpt2-page * { box-sizing: border-box; }
+  .rpt2-body a { color: inherit; text-decoration: none; }
+
+  /* Logos */
+  .rpt2-logos { display: flex; justify-content: space-between; align-items: center; margin: 0 0 1.6em; }
+  .rpt2-logos-left { display: flex; align-items: center; gap: 1.2em; }
+  .rpt2-page img.rpt2-logo-lbg { height: 3.4em; width: auto; max-width: none; }
+  .rpt2-page img.rpt2-logo-pr { height: 2.3em; width: auto; max-width: none; }
+  .rpt2-page img.rpt2-logo-sg { height: 2.6em; width: auto; max-width: none; }
+
+  /* Page head: kicker / claim title / subtitle */
+  .rpt2-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5em; margin: 0 0 1.6em; }
+  .rpt2-head-main { flex: 1 1 auto; min-width: 0; }
+  .rpt2-kicker { font-size: 0.82em; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pr-dark); margin-bottom: 0.45em; }
+  .rpt2-title { font-size: 2.15em; font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; color: var(--n-900); }
+  .rpt2-title::after { content: ''; display: block; width: 4.5rem; height: 3px; background: var(--pr); margin-top: 0.4em; }
+  .rpt2-sub { font-size: 0.95em; color: var(--n-500); margin-top: 0.55em; max-width: 44em; }
+  .rpt2-head .area-plan-snip img { max-height: 1.25in; max-width: 2.4in; border: 1px solid var(--n-200); }
+  .report-preview-scroll .rpt2-head .area-plan-snip img { max-height: 1.9in; max-width: 3.6in; }
+  .rpt2-head .area-plan-snip-cap { font-size: 0.72em; color: var(--n-500); text-align: right; }
+
+  .rpt2-section-title {
+    font-size: 0.82em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--pr-dark) 22%, var(--n-700));
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.35em; margin: 2em 0 0.8em;
+  }
+  .rpt2-muted { color: var(--n-500); }
+  .rpt2-fine { font-size: 0.8em; color: var(--n-500); margin-top: 0.9em; line-height: 1.45; }
+  .rpt2-footer {
+    flex: 0 0 auto; margin-top: 1.6em; padding-top: 0.6em; border-top: 1px solid var(--n-200);
+    font-size: 0.74em; color: var(--n-500); display: flex; justify-content: space-between; gap: 1em;
+  }
+
+  /* Project page */
+  .rpt2-kv { width: 100%; border-collapse: collapse; font-size: 1.02em; }
+  .rpt2-kv th { text-align: left; font-weight: 600; color: var(--n-500); width: 30%; padding: 0.42em 1em 0.42em 0; border-bottom: 1px solid var(--n-200); vertical-align: top; }
+  .rpt2-kv td { font-weight: 600; color: var(--n-900); padding: 0.42em 0; border-bottom: 1px solid var(--n-200); }
+  .rpt2-message { margin: 2.2em 0 0; padding: 1.1em 1.3em; border-left: 4px solid var(--pr); background: var(--pr-light); }
+  .rpt2-headline { font-size: 1.55em; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; color: var(--n-900); }
+  .rpt2-summary { font-size: 1em; color: var(--n-600); margin-top: 0.6em; white-space: pre-wrap; max-width: 48em; }
+  .rpt2-message .rpt2-summary:first-child { margin-top: 0; font-size: 1.08em; color: var(--n-800); }
+  .rpt2-summary-below { margin-top: 1.4em; font-size: 1.02em; color: var(--n-700); }
+  .rpt2-hero { display: flex; justify-content: center; margin-top: 2.4em; }
+  .rpt2-page .rpt2-hero img { width: 48%; max-width: 3.6in; max-height: 2.7in; height: auto; object-fit: contain; }
+  .report-preview-scroll .rpt2-page .rpt2-hero img { max-width: 5.2in; max-height: 3.9in; }
+  .rpt2-aow { display: grid; gap: 0.9em; }
+  .rpt2-page .rpt2-aow.is-compact img { max-height: 2in; }
+  .report-preview-scroll .rpt2-page .rpt2-aow.is-compact img { max-height: 2.9in; }
+  .rpt2-aow figure { margin: 0; border: 1px solid var(--n-200); padding: 0.4em; background: #fff; }
+  .rpt2-page .rpt2-aow img { width: 100%; max-height: 3.6in; object-fit: contain; display: block; }
+  .report-preview-scroll .rpt2-page .rpt2-aow img { max-height: 5.2in; }
+  .rpt2-aow figcaption { font-size: 0.74em; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--n-500); margin-top: 0.35em; }
+  .rpt2-disclaimer { margin-top: 2.2em; font-size: 0.8em; color: var(--n-500); border-top: 1px solid var(--n-200); padding-top: 0.7em; }
+
+  /* Generic data table (multi-area roll-up) */
+  .rpt2-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+  .rpt2-table th { text-align: left; font-weight: 700; color: var(--n-600); background: var(--n-100); padding: 0.45em 0.6em; border-bottom: 1px solid var(--n-200); vertical-align: bottom; }
+  .rpt2-table td { padding: 0.45em 0.6em; border-bottom: 1px solid var(--n-200); vertical-align: top; }
+  .rpt2-table .num { text-align: right; white-space: nowrap; }
+  .rpt2-table tr.rpt2-total td { font-weight: 700; border-top: 1.5px solid var(--n-400); color: var(--n-900); }
+
+  /* Comparison table — 6 rows, grey except the Purple-Roof column(s) */
+  .rpt2-cmp { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 1.05em; }
+  .rpt2-cmp th, .rpt2-cmp td { border-bottom: 1px solid var(--n-200); padding: 0.75em 0.6em; text-align: center; vertical-align: middle; }
+  .rpt2-cmp thead th { vertical-align: bottom; border-bottom: 1.5px solid var(--n-400); padding-top: 0.5em; }
+  .rpt2-cmp .rpt2-cmp-label { width: 24%; text-align: left; font-weight: 600; color: var(--n-600); }
+  .rpt2-cmp td { font-weight: 600; color: var(--n-800); }
+  .rpt2-cmp .is-focus { background: var(--pr-light); }
+  .rpt2-cmp thead th.is-focus { border-top: 3px solid var(--pr); }
+  .rpt2-cmp thead th.is-focus .rpt2-col-name { color: var(--pr-dark); }
+  .rpt2-role-badge { display: inline-block; font-size: 0.7em; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 0.25em 0.8em; border-radius: 999px; border: 1px solid var(--n-300); color: var(--n-500); background: #fff; margin-bottom: 0.55em; }
+  .rpt2-role-badge.is-baseline { background: var(--n-800); border-color: var(--n-800); color: #fff; }
+  .rpt2-role-inline { font-size: 0.32em; vertical-align: middle; margin: 0 0 0 0.6em; letter-spacing: 0.1em; position: relative; top: -0.15em; }
+  .rpt2-cmp .is-base-col { background: var(--n-100); }
+  .rpt2-cmp thead th.is-base-col { border-top: 3px solid var(--n-800); }
+  .rpt2-cmp td.is-base-col { color: var(--n-900); }
+  .rpt2-page .rpt2-role-badge, .rpt2-page .rpt2-cmp .is-base-col { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rpt2-sw-photo { margin: 0 auto 0.5em; height: 6.2em; overflow: hidden; border: 1px solid var(--n-200); }
+  .rpt2-page .rpt2-sw-photo img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
+  .rpt2-sw.cols-5 { font-size: 0.95em; }
+  .rpt2-sw .rpt2-role-badge { font-size: 0.62em; }
+  .rpt2-bmp-photo { border: 1px solid var(--n-200); background: #fff; padding: 0.5em; }
+  .rpt2-page .rpt2-bmp-photo img { width: 100%; height: 3.3in; object-fit: contain; display: block; max-height: none; background: #fff; }
+  .report-preview-scroll .rpt2-page .rpt2-bmp-photo img { height: 4.8in; }
+  .rpt2-tile-v.is-long { font-size: 1.15em; }
+  .rpt2-sw-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6em; }
+  .rpt2-list { margin: 0; padding-left: 1.1em; font-size: 0.95em; color: var(--n-700); }
+  .rpt2-list li { margin-bottom: 0.25em; }
+  .rpt2-swd { display: flex; flex-direction: column; gap: 0.9em; }
+  .rpt2-swd-card { display: grid; grid-template-columns: 1.55in minmax(0,1fr); gap: 1em; border: 1px solid var(--n-200); padding: 0.7em; break-inside: avoid; }
+  .rpt2-swd-img { border: 1px solid var(--n-200); background: #fff; height: 1.15in; }
+  .rpt2-page .rpt2-swd-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .rpt2-swd-name { font-weight: 700; color: var(--n-900); font-size: 1.05em; }
+  .rpt2-swd-where { font-size: 0.8em; color: var(--n-500); margin-bottom: 0.35em; }
+  .rpt2-swd-line { font-size: 0.86em; color: var(--n-700); margin-top: 0.25em; line-height: 1.4; }
+  .rpt2-swd-line b { color: var(--n-900); font-weight: 700; }
+  .rpt2-role-tiny { font-size: 0.62em; vertical-align: middle; margin: 0 0 0 0.5em; padding: 0.2em 0.6em; }
+  .rpt2-support-band { margin: -0.2em 0 1em; padding: 0.4em 0.8em; background: var(--n-100); border-left: 3px solid var(--n-400);
+    font-size: 0.74em; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--n-600);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rpt2-pg { white-space: nowrap; font-weight: 600; color: var(--n-600); }
+  .rpt2-contents { width: 100%; border-collapse: collapse; font-size: 0.95em; }
+  .rpt2-contents td { padding: 0.45em 0.5em; border-bottom: 1px solid var(--n-200); vertical-align: top; }
+  .rpt2-ct-no { width: 2em; font-weight: 800; color: var(--pr-dark); }
+  .rpt2-ct-name { width: 28%; font-weight: 700; color: var(--n-900); }
+  .rpt2-ct-what { color: var(--n-600); }
+  .rpt2-ct-pg { width: 5.5em; text-align: right; white-space: nowrap; color: var(--n-600); font-weight: 600; }
+  .rpt2-contents tr.is-appx td { background: var(--n-50); color: var(--n-500); border-top: 1.5px solid var(--n-300); }
+  .rpt2-contents tr.is-appx .rpt2-ct-name { color: var(--n-600); }
+  .rpt2-contents-appx .rpt2-ct-no { color: var(--n-600); }
+  .rpt2-divider-lead { font-size: 1.1em; color: var(--n-700); max-width: 44em; margin: 0 0 1.6em; line-height: 1.5; }
+  .rpt2-sheet-layers { font-size: 0.86em; }
+  .rpt2-profile.is-standalone { min-height: 9.6in; }
+  .rpt2-profile.is-standalone .rpt2-section-title { margin: 1.2em 0 0.6em; }
+  .rpt2-profile.is-standalone .rpt2-logos, .rpt2-profile.is-standalone .rpt2-head { margin-bottom: 1em; }
+  .rpt2-profile.is-standalone .rpt2-tiles { margin-top: 0.9em; }
+  .rpt2-profile.is-standalone .rpt2-tile { padding: 0.5em 0.7em; }
+  .rpt2-profile.is-standalone .rpt2-sheet-layers td, .rpt2-profile.is-standalone .rpt2-sheet-layers th { padding-top: 0.2em !important; padding-bottom: 0.2em !important; }
+  .rpt2-profile.is-standalone .rpt2-footer { margin-top: 0.8em; }
+  .rpt2-profile.is-standalone .rpt2-diagram img, .rpt2-profile.is-standalone .rpt2-diagram svg { max-height: 2.6in; }
+  .rpt2-thumb { margin: 0 auto 0.5em; }
+  .rpt2-col-name { font-size: 1.02em; font-weight: 700; color: var(--n-900); line-height: 1.2; }
+  .rpt2-col-role { font-size: 0.78em; font-weight: 600; color: var(--n-500); margin-top: 0.2em; }
+  .rpt2-cell-sub { display: block; font-size: 0.8em; font-weight: 500; color: var(--n-500); margin-top: 0.15em; }
+  .rpt2-cmp .rpt2-cmp-label .rpt2-cell-sub { display: block; margin-top: 0.1em; font-size: 0.72em; font-weight: 500; }
+  .rpt2-row-key td { font-weight: 700; color: var(--n-900); }
+  .rpt2-row-group-end td { border-bottom: 1.5px solid var(--n-300); }
+  .rpt2-cmp td, .rpt2-cmp th { padding-top: 0.6em; padding-bottom: 0.6em; }
+  .rpt2-row-delta td { font-weight: 700; color: var(--n-900); border-bottom: 1.5px solid var(--n-400); }
+  .rpt2-ret { color: var(--ret); font-weight: 700; }
+  .rpt2-det { color: var(--pr); font-weight: 700; }
+  .rpt2-no { color: var(--n-400); font-weight: 600; }
+  .rpt2-tag { font-size: 0.75em; font-weight: 700; color: var(--n-500); }
+  .rpt2-notes { margin-top: 1.4em; font-size: 0.92em; color: var(--n-700); white-space: pre-wrap; border-left: 3px solid var(--n-300); padding: 0.2em 0 0.2em 0.9em; }
+  .rpt2-notes-title { font-size: 0.85em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--n-500); margin-bottom: 0.25em; white-space: normal; }
+
+  /* Profile page */
+  .rpt2-diagram { position: relative; border: 1px solid var(--n-200); background: #fff; padding: 0.6em; }
+  .rpt2-page .rpt2-diagram img { max-height: none; }
+  .rpt2-diagram-mark { position: absolute; top: 0.6em; right: 0.6em; z-index: 2; background: #fff; padding: 0.25em 0.45em; line-height: 0; }
+  .rpt2-diagram-mark-text { line-height: 1.2; font-size: 0.8em; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+  .rpt2-tiles { display: grid; gap: 0.7em; margin-top: 1.4em; }
+  .rpt2-tiles.cols-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .rpt2-tiles.cols-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .rpt2-tiles-loads { margin-top: 0; }
+  .rpt2-tile.is-key { border-top-color: var(--n-700); }
+  .rpt2-tiles.cols-5 { grid-template-columns: repeat(5, minmax(0,1fr)); }
+  .rpt2-tile { border: 1px solid var(--n-200); border-top: 3px solid var(--n-300); padding: 0.7em 0.8em; background: #fff; }
+  .rpt2-tile.is-focus { border-top-color: var(--pr); background: var(--pr-light); }
+  .rpt2-tile-k { font-size: 0.76em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--n-500); }
+  .rpt2-tile-v { font-size: 1.75em; font-weight: 700; color: var(--n-900); line-height: 1.15; margin-top: 0.15em; }
+  .rpt2-tile-v.rpt2-ret { color: var(--ret); }
+  .rpt2-tile-v.rpt2-det { color: var(--pr); }
+  .rpt2-tile-v.rpt2-no { color: var(--n-400); }
+  .rpt2-tile-s { font-size: 0.78em; color: var(--n-500); margin-top: 0.15em; }
+  .rpt2-layers { font-size: 0.98em; color: var(--n-800); line-height: 1.7; }
+  .rpt2-sep { color: var(--n-400); margin: 0 0.55em; }
+  .rpt2-profile-notes { font-size: 0.95em; color: var(--n-700); }
+
+  /* Appendix — reuse the legacy tables, restyled to the neutral palette */
+  .rpt2-legacy { font-size: 0.95em; }
+  .rpt2-appendix-b .rpt2-legacy { font-size: 0.8em; }
+  .rpt2-appendix-b .rpt2-head { margin-bottom: 1em; }
+  .rpt2-appendix-b .rpt2-logos { margin-bottom: 1em; }
+  .rpt2-appendix-b .rpt2-legacy table { font-size: 1em !important; }
+  .rpt2-appendix-b .rpt2-legacy li { margin-bottom: 0.2em !important; }
+  .rpt2-appendix-b .rpt2-legacy td, .rpt2-appendix-b .rpt2-legacy th { padding-top: 0.22em !important; padding-bottom: 0.22em !important; }
+  .rpt2-appendix-b .rpt2-legacy .appendix-block { margin-bottom: 0.7em !important; }
+  .rpt2-legacy table { width: 100%; }
+  .rpt2-legacy th { background: var(--n-100) !important; color: var(--n-700) !important; border-color: var(--n-200) !important; }
+  .rpt2-legacy td { border-color: var(--n-200) !important; }
+  .rpt2-legacy .report-compare-table { border: 1px solid var(--n-300) !important; font-size: 1em !important; }
+  .rpt2-legacy .report-compare-table td, .rpt2-legacy .report-compare-table th { padding: 0.4em 0.5em !important; }
+  .rpt2-legacy .report-compare-table .cmp-label { background: var(--n-50) !important; color: var(--n-600) !important; }
+  .rpt2-legacy div[style*="border-bottom:2px solid #91A206"] { border-bottom: 1px solid var(--rule) !important; color: var(--n-700) !important; }
+  .rpt2-legacy div[style*="background:#f7f7f3"] { background: var(--n-50) !important; border-color: var(--n-200) !important; }
+  .rpt2-portal { font-size: 1.05em; padding: 1em 1.2em; border-left: 4px solid var(--pr); background: var(--pr-light); color: var(--n-800); }
+  .rpt2-portal a { font-weight: 700; color: var(--pr-dark); }
+  .rpt2-res-grid { display: grid; gap: 1.6em; }
+  .rpt2-res-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .rpt2-res-grid .rpt2-section-title a { color: inherit; }
+  .rpt2-res { list-style: none; margin: 0; padding: 0; }
+  .rpt2-res li { display: flex; justify-content: space-between; gap: 1em; padding: 0.42em 0; border-bottom: 1px solid var(--n-200); font-size: 0.95em; }
+  .rpt2-res li a { font-weight: 600; color: var(--n-900); }
+  .rpt2-res-kind { color: var(--n-500); font-size: 0.85em; white-space: nowrap; }
+
+  /* Tab rail colour: neutral faces */
+  .rpt2-page .report-tab-label { font-family: Inter, 'Segoe UI', Arial, sans-serif; }
+`;
+
+function ensureReportV2Styles() {
+  if (document.getElementById('rpt2-css')) return;
+  const st = document.createElement('style');
+  st.id = 'rpt2-css';
+  st.textContent = REPORT_V2_CSS;
+  document.head.appendChild(st);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PRINTED REPORT (v2) — concise presentation
+//   1. Project      — project info, typed headline + summary, area of work
+//   2. Comparison   — one page per roof area, 6 rows, Purple-Roof column in focus
+//   3. Profiles     — one page per unique profile: diagram, 5 key figures, notes
+//   4. Appendix     — full comparison, layer schedules, densities/rates, resources
+// The on-screen tool is unchanged; everything cut from the front pages is in the appendix.
+// Headline and summary are typed by the user only — the report never writes them.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const REPORT_PORTAL_BASE = 'https://sempergreen-usa-resource-portal.netlify.app/';
+
+/** Resource Portal entries listed in Appendix C. `doc` = portal document id; `url` = direct link. */
+const REPORT_RESOURCE_LINKS = {
+  purple_roof: {
+    label: 'Purple-Roof',
+    category: 'purple-roof',
+    items: [
+      { doc: 'pr-planning-guide-2025', title: 'Planning Guide', kind: 'Planning guide' },
+      { doc: 'pr-spec-077273-purple-roof-pdf', title: 'Specification 07 72 73 — Vegetated Roof Covering', kind: 'Specification' },
+      { doc: 'pr-details-standard-2025', title: 'Standard Details', kind: 'Details' },
+      { doc: 'pr-pd-honeycomb-2025', title: 'Honeycomb Reservoir', kind: 'Product data' },
+      { doc: 'pr-pd-detention-layer-2025', title: 'Detention Layer', kind: 'Product data' },
+      { doc: 'pr-pd-mineral-wool-2025', title: 'Needled Mineral Wool', kind: 'Product data' },
+      { doc: 'pr-pd-drain-enclosure-2025', title: 'Drain Enclosure', kind: 'Product data' },
+      { doc: 'pr-pd-drain-gate-2025', title: 'Drain Gate', kind: 'Product data' },
+      { doc: 'pr-manual-install-2026', title: 'Installation Guide', kind: 'Manual' },
+      { doc: 'pr-manual-om-2026', title: 'O&M Manual', kind: 'Manual' },
+      { doc: 'pr-warranty-2026', title: 'Warranty', kind: 'Warranty' },
+      { url: 'https://www.purple-roof.com/details', title: 'Online Details Library', kind: 'Web' },
+      { url: 'https://purple-roof-simulator.netlify.app/', title: 'Site Simulator (HydroCAD)', kind: 'Tool' },
+      { url: 'https://purple-roof-nyc-compliance.netlify.app/?tab=overview', title: 'NYC Compliance Guide', kind: 'Tool' }
+    ]
+  },
+  sponge_roof: {
+    label: 'Sponge Roof',
+    category: 'sponge-roof',
+    items: [
+      { doc: 'sr-spec-075563-2025', title: 'Specification 07 55 63 — Vegetated Roof Covering', kind: 'Specification' },
+      { doc: 'sr-pd-sedum-blanket', title: 'Standard Sedum-Mix Blanket', kind: 'Product data' },
+      { doc: 'sr-pd-mineral-wool-2025', title: 'Needled Mineral Wool', kind: 'Product data' },
+      { doc: 'sr-manual-install-2025', title: 'Sedum Installation Manual', kind: 'Manual' },
+      { doc: 'sr-manual-watering-2025', title: 'Sedum Watering Guide', kind: 'Manual' },
+      { url: 'https://www.purple-roof.com/model', title: 'Retention Modeler', kind: 'Tool' }
+    ]
+  }
+};
+
+const RPT2_SYSTEM_LABEL = { traditional: 'Traditional', sponge_roof: 'Sponge Roof', purple_roof: 'Purple-Roof' };
+const RPT2_SYSTEM_COLOR = { traditional: '#4A7C3F', sponge_roof: '#1A6FA8', purple_roof: '#6B2D8B' };
+
+function rpt2Esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function rpt2Money(n) {
+  return (n != null && isFinite(n)) ? '$' + Math.round(n).toLocaleString('en-US') : '—';
+}
+function rpt2SignedMoney(n) {
+  if (n == null || !isFinite(n)) return '—';
+  const r = Math.round(n);
+  return (r > 0 ? '+' : r < 0 ? '−' : '') + '$' + Math.abs(r).toLocaleString('en-US');
+}
+function rpt2SignedPct(n) {
+  if (n == null || !isFinite(n)) return '';
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1) + '%';
+}
+function rpt2Cf(n) {
+  return (n != null && isFinite(n)) ? n.toLocaleString('en-US', { maximumFractionDigits: 0 }) : '—';
+}
+function rpt2AreaName(area, n) {
+  return (area && area.name && String(area.name).trim()) || ('Roof Area ' + n);
+}
+function rpt2CostLabel() {
+  return pricingMode === 'ssw' ? 'Single Source Warranty' : pricingMode === 'both' ? 'Direct and SSW' : 'Direct purchase';
+}
+
+/** One set of numbers per profile — the same calculations the comparison table has always used. */
+function computeProfileReportMetrics(profile, areaSF) {
+  const lw = calcLabWeights(profile, QB_ITEMS);
+  const fi = getProfileFiCosts(profile);
+  const sf = areaSF > 0 ? areaSF : 0;
+  const nyc = includeNycDepStorage ? calcNycDepStorage(profile, sf) : null;
+  return {
+    depth: lw._totalDepth,
+    dry: lw.dryWeight,
+    sat: lw.satWeight,
+    dead: lw.maxDeadLoad,
+    live: lw.maxLiveLoad,
+    hasRet: profileHasRetention(profile),
+    hasDet: !!lw.hasDetention,
+    nyc,
+    fiDirectSf: fi.fiDirectSf,
+    fiSSWSf: fi.fiSSWSf,
+    totalDirect: fi.fiDirectSf * sf,
+    totalSSW: fi.fiSSWSf * sf
+  };
+}
+
+function rpt2LogoBarHTML(showPR) {
+  return `<div class="rpt2-logos">
+    <div class="rpt2-logos-left">
+      <img class="rpt2-logo-lbg" src="LBG_Logo.png" alt="Living Building Group">
+      ${showPR ? '<img class="rpt2-logo-pr" src="purple-roof-logo.png" alt="Purple-Roof">' : ''}
+    </div>
+    <img class="rpt2-logo-sg" src="LOGO_SEMPERGREEN_background.png" alt="Sempergreen">
+  </div>`;
+}
+
+function rpt2HeadHTML(kicker, title, sub, asideHtml) {
+  return `<div class="rpt2-head${asideHtml ? ' has-aside' : ''}">
+    <div class="rpt2-head-main">
+      ${kicker ? `<div class="rpt2-kicker">${kicker}</div>` : ''}
+      <div class="rpt2-title">${title}</div>
+      ${sub ? `<div class="rpt2-sub">${sub}</div>` : ''}
+    </div>
+    ${asideHtml || ''}
+  </div>`;
+}
+
+function rpt2FooterHTML(projectInfo, label) {
+  const company = globalSettings.companyName || 'Sempergreen USA';
+  const parts = [company, projectInfo.name, formatReportDate(projectInfo.date), label].filter(Boolean).map(rpt2Esc);
+  return `<div class="rpt2-footer"><span>${parts.join(' · ')}</span><span class="rpt2-pg">%%PG%%</span></div>`;
+}
+
+function rpt2OpenSheet(cls, opts) {
+  let html = `<div class="print-sheet rpt2-page ${cls}" id="${opts.sheetId || ''}">`;
+  html += sheetAnchorSpans(opts.extraAnchors);
+  html += buildReportTabRailHTML(opts.tabs, opts.activeIds);
+  html += '<div class="rpt2-body">';
+  return html;
+}
+function rpt2CloseSheet(projectInfo, label) {
+  return '</div>' + rpt2FooterHTML(projectInfo, label) + '</div>';
+}
+
+function reportHasSystem(areas, sys) {
+  return (areas || []).some(a => (a.profiles || []).some(p => p && p.systemType === sys));
+}
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+function collectReportTabsV2(areas, sw) {
+  const tabs = [{ id: 'rpt-front', label: 'Project', color: '#1e293b' }];
+  const compareAreas = (areas || []).filter(areaGetsReportPage);
+  const multi = compareAreas.length > 1;
+  compareAreas.forEach((area, idx) => {
+    const n = (areas.findIndex(a => a.id === area.id) + 1) || (idx + 1);
+    tabs.push({
+      id: reportAnchorId('rpt-area-', area.id || n),
+      label: multi ? shortenTabLabel(`A${n} ${rpt2AreaName(area, n)}`, 'area') : 'Compare',
+      color: '#6B2D8B'
+    });
+  });
+  const seen = new Set();
+  (areas || []).forEach(area => (area.profiles || []).forEach(profile => {
+    if (!profile || seen.has(profile.id)) return;
+    seen.add(profile.id);
+    tabs.push({
+      id: reportAnchorId('rpt-profile-', profile.id),
+      label: shortenTabLabel(profile.name || profile.id, 'profile'),
+      color: '#475569'
+    });
+  }));
+  if (sw && sw.ready) tabs.push({ id: 'rpt-stormwater', label: 'Other BMPs', color: '#64748b' });
+  tabs.push({ id: 'rpt-appendix', label: 'Appendix', color: '#64748b' });
+  return tabs;
+}
+
+// ── 1. Project page ────────────────────────────────────────────────────────
+function buildRpt2MultiAreaTableHTML() {
+  const pkg = computeProjectPackages();
+  if (!pkg.rows.length) return '';
+  const showCost = !excludePricing;
+  const modeLabel = pricingMode === 'ssw' ? 'SSW' : 'Direct';
+  let body = '';
+  pkg.rows.forEach((r, i) => {
+    const alts = (r.alternates && r.alternates.length) ? r.alternates : (r.alternate ? [r.alternate] : []);
+    body += `<tr>
+      <td><strong>${rpt2Esc(rpt2AreaName(r.area, i + 1))}</strong></td>
+      <td class="num">${r.sf > 0 ? r.sf.toLocaleString('en-US') : '—'}</td>
+      <td>${rpt2Esc(r.baseline ? r.baseline.name : '—')}</td>
+      <td>${alts.length ? alts.map(p => rpt2Esc(p.name)).join('<br>') : '—'}</td>
+      ${showCost ? `<td class="num">${rpt2Money(r.baselineCost)}</td><td class="num">${r.alternateCost != null ? rpt2Money(r.alternateCost) : '—'}</td><td class="num">${r.delta != null ? rpt2SignedMoney(r.delta) : '—'}</td>` : ''}
+    </tr>`;
+  });
+  body += `<tr class="rpt2-total">
+    <td>Project total</td>
+    <td class="num">${pkg.totalSF > 0 ? pkg.totalSF.toLocaleString('en-US') : '—'}</td>
+    <td></td><td></td>
+    ${showCost ? `<td class="num">${rpt2Money(pkg.baselineTotal)}</td><td class="num">${pkg.hasAlternate ? rpt2Money(pkg.alternateTotal) : '—'}</td><td class="num">${pkg.hasAlternate ? rpt2SignedMoney(pkg.alternateTotal - pkg.baselineTotal) : '—'}</td>` : ''}
+  </tr>`;
+  return `<div class="rpt2-section-title">Roof areas</div>
+    <table class="rpt2-table">
+      <thead><tr><th>Area</th><th class="num">SF</th><th>Baseline</th><th>Alternate</th>
+      ${showCost ? `<th class="num">Baseline est. cost (${modeLabel})</th><th class="num">Alternate est. cost (${modeLabel})</th><th class="num">Difference</th>` : ''}</tr></thead>
+      <tbody>${body}</tbody>
+    </table>
+    ${showCost ? '<div class="rpt2-fine">Alternate totals use the first alternate in each area. Estimated installed cost is furnished and installed (F&amp;I).</div>' : ''}`;
+}
+
+function buildRpt2ProjectPageHTML(projectInfo, areas, opts) {
+  const showPR = reportHasSystem(areas, 'purple_roof');
+  const totalSF = (areas || []).reduce((sum, a) => sum + (parseFloat(a.areaSF) > 1 ? parseFloat(a.areaSF) : 0), 0);
+  const row = (k, v) => v ? `<tr><th>${k}</th><td>${rpt2Esc(v)}</td></tr>` : '';
+
+  let html = rpt2OpenSheet('rpt2-project', opts);
+  html += rpt2LogoBarHTML(showPR);
+  html += rpt2HeadHTML('Section 1 · Project overview', rpt2Esc(projectInfo.name || 'Unnamed Project'), 'Green roof profile report');
+
+  html += '<table class="rpt2-kv">';
+  html += row('Client company', projectInfo.client);
+  html += row('Client contact', projectInfo.clientContact);
+  html += row('Address', projectInfo.address);
+  if (totalSF > 0) html += row('Roof area', totalSF.toLocaleString('en-US') + ' SF' + ((areas || []).length > 1 ? ` (${areas.length} areas)` : ''));
+  html += row('Anticipated installation', projectInfo.anticipatedInstallation);
+  html += row('Prepared by', projectInfo.preparedBy);
+  html += row('Date', formatReportDate(projectInfo.date));
+  html += '</table>';
+
+  // Fixed report description — states what the reader is comparing. No project-specific narrative here.
+  html += `<div class="rpt2-message"><div class="rpt2-summary">This report compares the baseline roof profile with alternate stormwater profiles for each roof area: depth, structural loads, retention, detention${excludePricing ? '' : ' and estimated installed cost'}.</div></div>`;
+
+  if (opts.contentsHtml) html += opts.contentsHtml;
+
+  if ((areas || []).length > 1) html += buildRpt2MultiAreaTableHTML();
+
+  const imgs = collectAreaOfWorkImages();
+  if (imgs.length) {
+    const cols = imgs.length === 1 ? 1 : imgs.length === 2 ? 2 : 3;
+    html += `<div class="rpt2-section-title">Area of work</div><div class="rpt2-aow${(areas || []).length > 1 ? ' is-compact' : ''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr));">`;
+    imgs.forEach(img => {
+      html += `<figure><img src="${String(img.src).replace(/"/g, '')}" alt="${rpt2Esc(img.label)}"><figcaption>${rpt2Esc(img.label)}</figcaption></figure>`;
+    });
+    html += '</div>';
+  } else if ((areas || []).length <= 1) {
+    // Stock assembly photo only when the page has room (single roof area)
+    html += `<div class="rpt2-hero"><img src="${coverAssemblyDataUrl || 'cover-assembly.png'}" alt="Green roof assembly"></div>`;
+  }
+
+  html += `<div class="rpt2-disclaimer">For discussion. Loads, drainage${excludePricing ? '' : ' and costs'} are estimates to be confirmed with ${rpt2Esc(globalSettings.companyName || 'Sempergreen USA')} and the project engineer before design, bidding or construction. Supporting data is in the Appendix.</div>`;
+  html += rpt2CloseSheet(projectInfo, 'Project');
+  return html;
+}
+
+// ── 2. Comparison page ─────────────────────────────────────────────────────
+const rpt2Psf = (v) => (v != null && isFinite(v) && v > 0) ? `${v.toFixed(1)} psf` : '—';
+
+function buildRpt2CompareTableHTML(area) {
+  const profiles = area.profiles || [];
+  const sf = area.areaSF || 0;
+  const roleMap = area.roleMap || {};
+  const baseline = (area.baselineId && profiles.find(p => p.id === area.baselineId)) || profiles[0];
+  const m = profiles.map(p => computeProfileReportMetrics(p, sf));
+  const bIdx = Math.max(0, profiles.findIndex(p => p.id === (baseline && baseline.id)));
+  const costKey = pricingMode === 'ssw' ? 'totalSSW' : 'totalDirect';
+  const focus = profiles.map(p => p.systemType === 'purple_roof');
+  const isBase = profiles.map((p, i) => i === bIdx);
+  const colCls = (i) => [focus[i] && !isBase[i] ? 'is-focus' : '', isBase[i] ? 'is-base-col' : ''].filter(Boolean).join(' ');
+
+  const storageCell = (has, part, cls) => {
+    if (includeNycDepStorage && part && part.cf != null) {
+      return `<span class="${cls}">${rpt2Cf(part.cf)} CF</span><span class="rpt2-cell-sub">${(part.gal || 0).toLocaleString('en-US')} gal</span>`;
+    }
+    return has ? `<span class="${cls}">Yes</span>` : '<span class="rpt2-no">No</span>';
+  };
+
+  const rows = [];
+  rows.push({ label: 'Total depth', cells: m.map(x => `${x.depth}"`) });
+  rows.push({ label: 'Dry weight', cells: m.map(x => rpt2Psf(x.dry)) });
+  rows.push({ label: 'Saturated weight', cells: m.map(x => rpt2Psf(x.sat)) });
+  rows.push({ label: 'Max dead load <span class="rpt2-cell-sub">ASTM E2399</span>', cls: 'rpt2-row-key', cells: m.map(x => rpt2Psf(x.dead)) });
+  rows.push({ label: 'Max live load <span class="rpt2-cell-sub">transient water</span>', cls: 'rpt2-row-group-end', cells: m.map(x => rpt2Psf(x.live)) });
+  rows.push({ label: 'Retention', cells: m.map(x => storageCell(x.hasRet, x.nyc && x.nyc.retention, 'rpt2-ret')) });
+  rows.push({ label: 'Detention', cells: m.map(x => storageCell(x.hasDet, x.nyc && x.nyc.detention, 'rpt2-det')) });
+  if (!excludePricing) {
+    rows.push({
+      label: 'Estimated installed cost',
+      cells: m.map(x => {
+        if (pricingMode === 'both') {
+          return `$${x.fiDirectSf.toFixed(2)}/SF <span class="rpt2-tag">DP</span> · $${x.fiSSWSf.toFixed(2)}/SF <span class="rpt2-tag">SSW</span>`
+            + `<span class="rpt2-cell-sub">${rpt2Money(x.totalDirect)} DP · ${rpt2Money(x.totalSSW)} SSW</span>`;
+        }
+        const per = pricingMode === 'ssw' ? x.fiSSWSf : x.fiDirectSf;
+        const tot = pricingMode === 'ssw' ? x.totalSSW : x.totalDirect;
+        return `$${per.toFixed(2)}/SF<span class="rpt2-cell-sub">${rpt2Money(tot)} total</span>`;
+      })
+    });
+    rows.push({
+      label: 'Difference vs. baseline',
+      cls: 'rpt2-row-delta',
+      cells: m.map((x, i) => {
+        if (i === bIdx) return '<span class="rpt2-muted">Baseline</span>';
+        const d = x[costKey] - m[bIdx][costKey];
+        const pct = m[bIdx][costKey] > 0 ? (d / m[bIdx][costKey]) * 100 : null;
+        return `${rpt2SignedMoney(d)}${pct != null ? `<span class="rpt2-cell-sub">${rpt2SignedPct(pct)}</span>` : ''}`;
+      })
+    });
+  }
+
+  const n = profiles.length;
+  let html = `<table class="rpt2-cmp cols-${n}"><thead><tr><th class="rpt2-cmp-label"></th>`;
+  profiles.forEach((p, i) => {
+    const role = isBase[i] ? 'Baseline' : 'Alternate';
+    html += `<th class="rpt2-cmp-col ${colCls(i)}">
+      <div class="rpt2-role-badge ${isBase[i] ? 'is-baseline' : ''}">${isBase[i] ? 'Baseline' : 'Alternate'}</div>
+      <div class="rpt2-thumb">${getProfileDiagramHTML(p, { width: 220, height: 92 })}</div>
+      <div class="rpt2-col-name">${rpt2Esc(p.name)}</div>
+      <div class="rpt2-col-role">${role} · <span style="color:${RPT2_SYSTEM_COLOR[p.systemType] || '#475569'};">${RPT2_SYSTEM_LABEL[p.systemType] || ''}</span></div>
+    </th>`;
+  });
+  html += '</tr></thead><tbody>';
+  rows.forEach(r => {
+    html += `<tr class="${r.cls || ''}"><td class="rpt2-cmp-label">${r.label}</td>`;
+    r.cells.forEach((c, i) => { html += `<td class="${colCls(i)}">${c}</td>`; });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  return html;
+}
+
+function buildRpt2ComparePageHTML(projectInfo, area, opts) {
+  const areaNum = opts.areaIndex || 1;
+  const areaTotal = opts.areaTotal || 1;
+  const name = rpt2AreaName(area, areaNum);
+  const hasCompare = (area.profiles || []).length >= 2;
+  const surface = getReportAreaSurfaceLabel(area);
+  const sfText = area.areaSF > 1 ? area.areaSF.toLocaleString('en-US') + ' SF' : '';
+  const kicker = ['Section 2 · Roof comparison', areaTotal > 1 ? `Area ${areaNum} of ${areaTotal}` : '', rpt2Esc(name), sfText, rpt2Esc(surface)].filter(Boolean).join(' · ');
+  const useHeadline = opts.singleArea && projectInfo.headline;
+  const title = hasCompare
+    ? (useHeadline ? rpt2Esc(projectInfo.headline) : 'Baseline vs. alternate profiles')
+    : 'Roof area plan';
+  const sub = hasCompare
+    ? ('Dry, saturated, dead (ASTM E2399) and live load in psf.' + (excludePricing ? '' : ` Estimated installed cost is furnished and installed (F&amp;I), ${rpt2CostLabel()} pricing.`))
+    : '';
+  const aside = hasCompare
+    ? (projectHasScopeImage() ? buildProjectScopeSnipHTML({ topRight: true }) : (areaHasPlanSnip(area) ? buildAreaPlanSnipHTML(area, { topRight: true }) : ''))
+    : '';
+
+  let html = rpt2OpenSheet('rpt2-compare', opts);
+  html += rpt2LogoBarHTML(reportHasSystem([area], 'purple_roof'));
+  html += rpt2HeadHTML(kicker, title, sub, aside);
+  if (hasCompare) html += buildRpt2CompareTableHTML(area);
+  else if (areaHasPlanSnip(area)) html += buildAreaPlanSnipHTML(area, { large: true });
+
+  const summary = opts.singleArea ? projectInfo.summary : '';
+  const notes = (area.notes && String(area.notes).trim()) || '';
+  if (summary) html += `<div class="rpt2-summary rpt2-summary-below">${rpt2Esc(summary)}</div>`;
+  if (notes) html += `<div class="rpt2-notes"><div class="rpt2-notes-title">Notes and assumptions</div>${rpt2Esc(notes)}</div>`;
+  if (includeNycDepStorage && hasCompare) html += `<div class="rpt2-fine">${getEstimatedStorageFootnoteHTML()}</div>`;
+  html += `<div class="rpt2-fine">Layer-by-layer weights and costs are in Appendix A.</div>`;
+  html += rpt2CloseSheet(projectInfo, areaTotal > 1 ? `Comparison · Area ${areaNum}` : 'Comparison');
+  return html;
+}
+
+function buildRpt2FullComparePageHTML(projectInfo, area, opts) {
+  const areaNum = opts.areaIndex || 1;
+  const areaTotal = opts.areaTotal || 1;
+  const name = rpt2AreaName(area, areaNum);
+  const sfText = area.areaSF > 1 ? area.areaSF.toLocaleString('en-US') + ' SF' : '';
+  const kicker = [areaTotal > 1 ? `Roof area ${areaNum} of ${areaTotal}` : 'Comparison', rpt2Esc(name), sfText].filter(Boolean).join(' · ');
+  let html = rpt2OpenSheet('rpt2-fullcompare', opts);
+  html += rpt2LogoBarHTML(reportHasSystem([area], 'purple_roof'));
+  html += rpt2HeadHTML(kicker, 'Full comparison', 'Every property calculated for this roof area.');
+  html += `<div class="rpt2-legacy">${buildReportComparisonTableHTML(area.profiles, area.areaSF, area.roleMap, area.baselineId)}</div>`;
+  if (includeNycDepStorage) html += `<div class="rpt2-fine">${getEstimatedStorageFootnoteHTML()}</div>`;
+  html += rpt2CloseSheet(projectInfo, areaTotal > 1 ? `Full comparison · Area ${areaNum}` : 'Full comparison');
+  return html;
+}
+
+// ── 3. Profile page ────────────────────────────────────────────────────────
+function rpt2AssemblyLayers(profile) {
+  const out = [];
+  (profile.components || []).forEach(comp => {
+    const qb = resolveComponentQb(profile, comp);
+    if (!qb || isReferenceOnly(qb) || qb.unit !== 'SF') return;
+    if (purpleRoofOmitsFilterFabric(profile) && isFilterFabricItem(qb)) return;
+    const d = (qb.depth || 0) * (comp.qty || 1);
+    const nameHasDepth = /\d\s*(\"|in\b|″)/i.test(String(qb.name || ''));
+    out.push(`${rpt2Esc(qb.name)}${d > 0 && !nameHasDepth ? ` <span class="rpt2-muted">${Math.round(d * 100) / 100}"</span>` : ''}`);
+  });
+  return out;
+}
+
+function buildRpt2ProfilePageHTML(profile, projectInfo, areas, opts) {
+  const m = computeProfileReportMetrics(profile, 0);
+  const sys = profile.systemType;
+  const uses = [];
+  let anyBaseline = false;
+  (areas || []).forEach((a, i) => {
+    if (!(a.profiles || []).some(p => p.id === profile.id)) return;
+    const role = (a.baselineId ? a.baselineId === profile.id : (a.profiles[0] && a.profiles[0].id === profile.id)) ? 'baseline' : 'alternate';
+    if (role === 'baseline') anyBaseline = true;
+    uses.push(`${rpt2Esc(rpt2AreaName(a, i + 1))} (${role})`);
+  });
+  const mark = (sys === 'purple_roof' || sys === 'sponge_roof')
+    ? `<span class="rpt2-diagram-mark">${systemTypeMarkHTML(sys, { height: 18, maxWidth: 150 })}</span>`
+    : `<span class="rpt2-diagram-mark rpt2-diagram-mark-text" style="color:${RPT2_SYSTEM_COLOR[sys] || '#475569'};">${RPT2_SYSTEM_LABEL[sys] || ''}</span>`;
+
+  const stor = (has, part, perLabel) => {
+    if (!has) return { v: 'No', s: '', cls: 'rpt2-no' };
+    if (includeNycDepStorage && part && part.cfPerSf != null) return { v: 'Yes', s: `${part.cfPerSf.toFixed(3)} CF/SF est.`, cls: perLabel };
+    return { v: 'Yes', s: '', cls: perLabel };
+  };
+  const ret = stor(m.hasRet, m.nyc && m.nyc.retention, 'rpt2-ret');
+  const det = stor(m.hasDet, m.nyc && m.nyc.detention, 'rpt2-det');
+  const loadTiles = [
+    { k: 'Dry weight', v: m.dry ? m.dry.toFixed(1) : '—', s: 'psf' },
+    { k: 'Saturated weight', v: m.sat ? m.sat.toFixed(1) : '—', s: 'psf' },
+    { k: 'Max dead load', v: m.dead ? m.dead.toFixed(1) : '—', s: 'psf · ASTM E2399', key: true },
+    { k: 'Max live load', v: m.live ? m.live.toFixed(1) : '—', s: 'psf · transient water' }
+  ];
+  const tiles = [
+    { k: 'Total depth', v: `${m.depth}"` },
+    { k: 'Retention', v: ret.v, s: ret.s, cls: ret.cls },
+    { k: 'Detention', v: det.v, s: det.s, cls: det.cls }
+  ];
+  if (!excludePricing) {
+    const per = pricingMode === 'ssw' ? m.fiSSWSf : m.fiDirectSf;
+    tiles.push({ k: 'Est. installed cost', v: `$${per.toFixed(2)}`, s: pricingMode === 'both' ? `/SF Direct · $${m.fiSSWSf.toFixed(2)} SSW` : `/SF ${pricingMode === 'ssw' ? 'SSW' : 'Direct'}` });
+  }
+
+  let html = rpt2OpenSheet('rpt2-profile' + (opts.standalone ? ' is-standalone' : ''), opts);
+  html += rpt2LogoBarHTML(sys === 'purple_roof');
+  html += rpt2HeadHTML(`${opts.standalone ? 'Profile sheet' : 'Section 3 · Profile details'} · ${RPT2_SYSTEM_LABEL[sys] || ''}`,
+    rpt2Esc(profile.name || profile.id) + (opts.standalone ? '' : ` <span class="rpt2-role-badge rpt2-role-inline ${anyBaseline ? 'is-baseline' : ''}">${anyBaseline ? 'Baseline' : 'Alternate'}</span>`),
+    uses.length ? 'Used on ' + uses.join(', ') : '');
+  html += `<div class="rpt2-diagram">${mark}${getProfileDiagramHTML(profile, { width: 900, height: opts.standalone ? 220 : 330 })}</div>`;
+  html += `<div class="rpt2-tiles cols-${tiles.length}">`;
+  tiles.forEach(t => {
+    html += `<div class="rpt2-tile${sys === 'purple_roof' && t.k === 'Detention' && t.v === 'Yes' ? ' is-focus' : ''}"><div class="rpt2-tile-k">${t.k}</div><div class="rpt2-tile-v ${t.cls || ''}">${t.v}</div>${t.s ? `<div class="rpt2-tile-s">${t.s}</div>` : ''}</div>`;
+  });
   html += '</div>';
+  html += '<div class="rpt2-section-title">Structural loads</div><div class="rpt2-tiles rpt2-tiles-loads cols-4">';
+  loadTiles.forEach(t => {
+    html += `<div class="rpt2-tile${t.key ? ' is-key' : ''}"><div class="rpt2-tile-k">${t.k}</div><div class="rpt2-tile-v">${t.v}</div><div class="rpt2-tile-s">${t.s}</div></div>`;
+  });
+  html += '</div>';
+
+  const layers = opts.standalone ? [] : rpt2AssemblyLayers(profile);   // the single sheet shows the full layer schedule instead
+  if (layers.length) {
+    html += `<div class="rpt2-section-title">Assembly, top to bottom</div><div class="rpt2-layers">${layers.join('<span class="rpt2-sep">›</span>')}</div>`;
+  }
+  const notes = buildProfileNotesHTML(profile, { compact: true });
+  if (notes) html += `<div class="rpt2-section-title">Notes</div><div class="rpt2-profile-notes">${notes}</div>`;
+  if (opts.standalone) {
+    html += `<div class="rpt2-section-title">Layer schedule</div><div class="rpt2-legacy rpt2-sheet-layers">${buildLayerCostTable(profile, 0, pricingMode, { compact: true, reportSheet: true, noPricing: excludePricing })}</div>`;
+  } else {
+    html += `<div class="rpt2-fine">Layer weights and costs for this profile are in Appendix A.</div>`;
+  }
+  html += rpt2CloseSheet(projectInfo, 'Profile · ' + (profile.name || profile.id));
+  return html;
+}
+
+// ── 4. Appendix ────────────────────────────────────────────────────────────
+function buildRpt2AppendixPagesHTML(projectInfo, areas, opts) {
+  const pages = [];
+  const anchorFirst = (i) => i === 0 ? opts.sheetId : '';
+  const page = (letter, title, sub, inner) => {
+    const o = Object.assign({}, opts, { sheetId: anchorFirst(pages.length) });
+    let h = rpt2OpenSheet('rpt2-appendix rpt2-appendix-' + letter.toLowerCase(), o);
+    h += '<div class="rpt2-support-band">Appendix · supporting data for verification</div>';
+    h += rpt2LogoBarHTML(false);
+    h += rpt2HeadHTML(`Appendix ${letter}`, title, sub);
+    h += inner;
+    h += rpt2CloseSheet(projectInfo, `Appendix ${letter}` + (letter === 'B' && !excludePricing ? ` · ${PRICE_BOOK.year} price book` : ''));
+    pages.push({ letter, title, html: h });
+  };
+
+  // A — layer schedules, two profiles per page
+  const seen = new Set();
+  const uniq = [];
+  (areas || []).forEach(a => (a.profiles || []).forEach(p => { if (p && !seen.has(p.id)) { seen.add(p.id); uniq.push(p); } }));
+  for (let i = 0; i < uniq.length; i += 2) {
+    let inner = '';
+    uniq.slice(i, i + 2).forEach(p => {
+      inner += `<div class="rpt2-section-title">${rpt2Esc(p.name)}</div><div class="rpt2-legacy">${buildLayerCostTable(p, 0, pricingMode, { compact: true, reportSheet: true, noPricing: excludePricing })}</div>`;
+    });
+    page('A', excludePricing ? 'Layer schedules' : 'Layer schedules and cost detail', 'Per-SF values by layer. Accessories are spread over the roof area at the Appendix B rates.', inner);
+  }
+
+  // B — densities, rates, pricing basis, load notes
+  page('B', excludePricing ? 'Material densities and load notes' : 'Material densities, rates and pricing basis', '',
+    `<div class="rpt2-legacy">${buildReportAppendixHTML(projectInfo, { bodyOnly: true, includePricing: !excludePricing })}</div>`);
+
+  // C — stormwater options basis (only when that page is in the report)
+  const resLetter = opts.sw ? 'D' : 'C';
+  if (opts.sw) {
+    page('C', 'Stormwater options: sizing and cost basis', '', buildRpt2StormwaterAppendixInner(opts.sw));
+    page('C', 'Stormwater options: option details', 'What each option needs on site, how it is sized, and who owns it.', buildRpt2StormwaterDetailsInner(opts.sw));
+  }
+
+  // C/D — resources from the Resource Portal
+  const groups = [];
+  if (reportHasSystem(areas, 'purple_roof')) groups.push(REPORT_RESOURCE_LINKS.purple_roof);
+  if (reportHasSystem(areas, 'sponge_roof')) groups.push(REPORT_RESOURCE_LINKS.sponge_roof);
+  let inner = `<div class="rpt2-portal">All current documents are on the Sempergreen USA Resource Portal:<br><a href="${REPORT_PORTAL_BASE}">${REPORT_PORTAL_BASE.replace(/^https:\/\//, '').replace(/\/$/, '')}</a></div>`;
+  if (groups.length) {
+    inner += `<div class="rpt2-res-grid cols-${groups.length}">`;
+    groups.forEach(g => {
+      inner += `<div><div class="rpt2-section-title"><a href="${REPORT_PORTAL_BASE}?category=${g.category}">${g.label}</a></div><ul class="rpt2-res">`;
+      g.items.forEach(it => {
+        const href = it.url || (REPORT_PORTAL_BASE + '?doc=' + encodeURIComponent(it.doc));
+        inner += `<li><a href="${href}">${rpt2Esc(it.title)}</a><span class="rpt2-res-kind">${rpt2Esc(it.kind)}</span></li>`;
+      });
+      inner += '</ul></div>';
+    });
+    inner += '</div>';
+  }
+  inner += '<div class="rpt2-fine">Links open the current version on the portal, so this list stays valid when documents are revised. Case studies and videos are on the portal category pages.</div>';
+  page(resLetter, 'Resources', 'Product data, specifications, details and manuals for the systems in this report.', inner);
+
+  return pages;
+}
+
+// ── Assembly ───────────────────────────────────────────────────────────────
+
+// ═══════════════════════════════════════════════════════════════════════════
+// STORMWATER OPTIONS — Purple-Roof vs. other stormwater practices (BMPs)
+// Data: copied from the Purple-Roof Qualifier seed (src/data/defaultData.js, bmpCosts rev 2026-11-18).
+// Sizing (same arithmetic as the Qualifier's engine/bmpBaseline.js):
+//   volume    = required storage (CF) when entered; otherwise the volume the Purple-Roof alternate(s) store
+//   footprint = volume ÷ storage per SF of footprint; tanks add a 3 ft access path on 2 sides (storage plan taken as square)
+//   cost      = volume × $/CF for the allowance tier (Low / Typical / High; NY jobs use High), + optional value of tank space
+// The tool never sizes or prices an option beyond that arithmetic.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const SW_DATA_REV = '2026-11-18';
+const SW_COST_NOTE = 'Budgeting allowances per CF of storage (Low / Typical / High), all-in, no fixed cost. For feasibility and Purple-Roof comparisons only, not bids. Not included: land value; excavation, shoring and dewatering beyond normal; extra structural or mechanical work; engineering, permitting and long-term maintenance; added water-quality or retention requirements. New York jobs use the High column.';
+const SW_SHARED_CONDITIONS = {
+  S2: 'Soil is clean — no contamination',
+  S3: 'Infiltration works — no high water table or poor soils',
+  S4: 'No existing utilities in the at-grade area',
+  S5: 'Site grading allows gravity flow to the at-grade location',
+  S6: 'Interior space is available (basement, first floor or above grade)'
+};
+const SW_BMPS = [
+  { id: 'rain_garden', label: 'Bioretention pond', image: 'bmp/rain_garden.jpg', where: 'At grade, landscape', spaceWord: 'at grade',
+    capability: 'both_if_infiltrating', storageCfSf: 1.2, low: 15, typical: 30, high: 45,
+    costBasis: 'Engineered bioretention basin, all-in $/CF of storage: excavation, engineered media, underdrain, inlet/outlet structures, planting. Allowance $15 / $30 / $45 per CF.',
+    ownership: 'Landscape maintenance, sediment removal, plant replacement; landscape/civil trade; occupies at-grade program area.',
+    source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. Published: Gardner MA 2025 bioretention $27.03/CF; New Orleans 2024 bioretention $80/CF.',
+    notes: 'Detention and retention come from the same footprint.',
+    conditions: ['Enough open landscape area for the pond', 'S2', 'S3', 'S4', 'S5', 'The area is not needed for parking, amenity space or access'] },
+  { id: 'cells', label: 'Underground passive cells', image: 'bmp/cells.jpg', where: 'Below grade, under paving', spaceWord: 'under paving',
+    capability: 'both_if_infiltrating', storageCfSf: 2.5, low: 9, typical: 14, high: 20,
+    costBasis: 'Underground arch chamber system, all-in $/CF of storage: chambers, stone envelope, excavation, manifolds, paving restoration. Allowance $9 / $14 / $20 per CF.',
+    ownership: 'Inspection ports and pretreatment clean-out; sitework trade; excavation during the site utilities phase.',
+    source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. Published: Brentwood arch chamber $9.45–13.24/CF.',
+    notes: 'Retention only where the cells are open-bottomed and the soil infiltrates.',
+    conditions: ['Enough paved or open area above the cell bed', 'S2', 'Water table is below the cell invert', 'S4', 'S5'] },
+  { id: 'tank', label: 'Underground tank outside the building', image: 'bmp/tank.jpg', where: 'Below grade, outside the building', spaceWord: 'below grade on site',
+    capability: 'detention', storageCfSf: 6, accessPathFt: 3, accessSides: 2, low: 13, typical: 20, high: 30,
+    costBasis: 'Underground precast concrete tank, all-in $/CF of storage: tank, excavation and backfill, outlet/pump allowance. Allowance $13 / $20 / $30 per CF.',
+    ownership: 'Pump service and confined-space inspection; sitework trade; excavation on the critical path.',
+    source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. Published: Brentwood precast concrete tank $13.22–15.08/CF.',
+    notes: 'Detention only. Counts toward retention only with reuse or infiltration.',
+    conditions: ['Enough open site area to bury the tank', 'S4', 'A pump or gravity outlet to the sewer is available', 'Maintenance access to the tank can be kept clear'] },
+  { id: 'vault', label: 'Tank inside the building (below or above grade)', image: 'bmp/vault.jpg', where: 'Inside the building', spaceWord: 'inside the building',
+    capability: 'detention', storageCfSf: 6, accessPathFt: 3, accessSides: 2, low: 25, typical: 35, high: 50,
+    costBasis: 'Tank on a constrained urban site, inside the building, all-in $/CF: structure, waterproofing, pumps, piping, building coordination. Allowance $25 / $35 / $50+ per CF. Excludes the value of displaced floor area.',
+    ownership: 'Pump service, confined-space inspection, electrical; concrete and plumbing trades; displaces floor area; usually the last item coordinated.',
+    source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. High end is open-ended ($50+).',
+    notes: 'Detention only. Uses building floor area; needs a cellar, first-floor or above-grade space.',
+    conditions: ['S6', 'Pump capacity and power are available for the tank', 'The slab or floor structure can take the tank', 'Maintenance access to the tank can be kept clear'] }
+];
+const SW_SPACE_DEFAULTS = { years: 10, sfPerSpace: 300, perSpaceNY: 15000 };
+
+function defaultStormwaterState() {
+  return {
+    detentionCF: '', retentionCF: '',
+    match: 'detention',            // when no requirement: match Purple-Roof 'detention' or 'total'
+    tier: 'auto',                  // auto | low | typical | high
+    soil: 'unsure',                // yes | no | unsure — infiltration
+    baselineId: 'vault',
+    show: { rain_garden: false, cells: false, tank: false, vault: false },   // ticked = included in the report
+    space: { on: false, use: 'parking', perSpace: '', sfPerSpace: SW_SPACE_DEFAULTS.sfPerSpace, perSF: '', years: SW_SPACE_DEFAULTS.years }
+  };
+}
+let stormwaterState = defaultStormwaterState();
+
+function normalizeStormwaterState(s) {
+  const d = defaultStormwaterState();
+  if (!s || typeof s !== 'object') return d;
+  const out = Object.assign(d, s, {
+    show: Object.assign(d.show, s.show || {}),
+    space: Object.assign(d.space, s.space || {})
+  });
+  // Older saves had a master "Include in report" switch: when it was off, nothing was in the report
+  if (s.include === false) Object.keys(out.show).forEach(k => { out.show[k] = false; });
+  delete out.include;
+  return out;
+}
+
+const swNum = (v) => (v === '' || v == null || isNaN(Number(v))) ? 0 : Number(v);
+const swFmt = (n, dp = 0) => (n != null && isFinite(n)) ? Number(n).toLocaleString('en-US', { maximumFractionDigits: dp, minimumFractionDigits: 0 }) : '—';
+
+/** Two-letter state from the project address (", NY 10001" or a NYC borough name). */
+function swSiteState() {
+  const a = String(document.getElementById('projectAddress')?.value || '');
+  const m = a.match(/,\s*([A-Z]{2})\s*(\d{5})?(-\d{4})?\s*(,\s*(USA|United States))?\s*$/i);
+  if (m) return m[1].toUpperCase();
+  if (/new york|brooklyn|queens|bronx|staten island|manhattan/i.test(a)) return 'NY';
+  return '';
+}
+function swTier() {
+  const st = swSiteState();
+  const auto = st === 'NY' ? 'high' : 'typical';
+  const set = ['low', 'typical', 'high'].includes(stormwaterState.tier) ? stormwaterState.tier : null;
+  const tier = set || auto;
+  const label = { low: 'Low', typical: 'Typical', high: 'High' }[tier];
+  const why = set ? 'set for this project' : (st === 'NY' ? 'NY job — High column' : 'Typical column');
+  return { tier, label, why, state: st };
+}
+
+/** Purple-Roof storage and cost premium, summed over roof areas that have a Purple-Roof profile. */
+function swPurpleRoofSummary() {
+  const areas = getReportAreas();
+  const costKey = pricingMode === 'ssw' ? 'totalSSW' : 'totalDirect';
+  const parts = [];
+  areas.forEach((a, i) => {
+    const profs = a.profiles || [];
+    const base = (a.baselineId && profs.find(p => p.id === a.baselineId)) || profs[0];
+    const pr = profs.find(p => p && p.systemType === 'purple_roof' && (!base || p.id !== base.id)) || (base && base.systemType === 'purple_roof' ? base : null);
+    if (!pr) return;
+    const sf = a.areaSF > 1 ? a.areaSF : 0;
+    const st = calcNycDepStorage(pr, sf) || {};
+    const det = st.detention && st.detention.cf != null ? st.detention.cf : 0;
+    const ret = st.retention && st.retention.cf != null ? st.retention.cf : 0;
+    const mPr = computeProfileReportMetrics(pr, sf);
+    const mBase = base && base.id !== pr.id ? computeProfileReportMetrics(base, sf) : null;
+    parts.push({ area: a, n: i + 1, profile: pr, baseline: base && base.id !== pr.id ? base : null, sf, det, ret,
+      cost: mPr[costKey], premium: mBase ? mPr[costKey] - mBase[costKey] : mPr[costKey] });
+  });
+  const sum = (k) => parts.reduce((t, p) => t + (p[k] || 0), 0);
+  return { parts, det: sum('det'), ret: sum('ret'), roofSF: sum('sf'), premium: sum('premium'), cost: sum('cost'),
+    profiles: parts.map(p => p.profile) };
+}
+
+/** The volume every option is sized to, and where it came from. */
+function swSizing(pr) {
+  const det = swNum(stormwaterState.detentionCF), ret = swNum(stormwaterState.retentionCF);
+  if (det > 0) return { cf: det, basis: 'detention', source: 'required', label: 'Required detention' };
+  if (ret > 0) return { cf: ret, basis: 'retention', source: 'required', label: 'Required retention' };
+  if (pr && pr.parts.length) {
+    if (stormwaterState.match === 'total') {
+      const cf = pr.det + pr.ret;
+      if (cf > 0) return { cf, basis: 'total', source: 'match', label: 'Matched to Purple-Roof storage (retention + detention)' };
+    }
+    if (pr.det > 0) return { cf: pr.det, basis: 'detention', source: 'match', label: 'Matched to Purple-Roof detention' };
+    if (pr.ret > 0) return { cf: pr.ret, basis: 'retention', source: 'match', label: 'Matched to Purple-Roof retention' };
+  }
+  return { cf: 0, basis: null, source: null, label: '' };
+}
+
+function swSpaceValue(row, footprintSF) {
+  const s = stormwaterState.space || {};
+  if (!s.on || !(row.accessPathFt > 0) || !(footprintSF > 0)) return null;
+  const yrs = swNum(s.years);
+  if (s.use === 'lease') {
+    const annual = footprintSF * swNum(s.perSF);
+    return annual > 0 ? { total: annual * yrs, text: `${swFmt(footprintSF)} SF × $${swFmt(swNum(s.perSF), 2)}/SF/yr × ${yrs} yr` } : null;
+  }
+  const per = swNum(s.perSpace) || (swSiteState() === 'NY' ? SW_SPACE_DEFAULTS.perSpaceNY : 0);
+  const n = swNum(s.sfPerSpace) > 0 ? Math.ceil(footprintSF / swNum(s.sfPerSpace)) : 0;
+  const annual = n * per;
+  return annual > 0 ? { total: annual * yrs, text: `${n} parking space${n === 1 ? '' : 's'} × $${swFmt(per)}/yr × ${yrs} yr` } : null;
+}
+
+function swOption(row, size, tier) {
+  const cf = size.cf;
+  const plan = cf > 0 ? cf / row.storageCfSf : 0;
+  let footprint = plan;
+  if (row.accessPathFt > 0 && plan > 0) {
+    const side = Math.sqrt(plan), p = row.accessPathFt, sides = row.accessSides || 2;
+    footprint = (side + p * (sides >= 3 ? 2 : 1)) * (side + p * (sides >= 4 ? 2 : 1));
+  }
+  const rate = row[tier.tier];
+  const build = cf * rate, lo = cf * row.low, hi = cf * row.high;
+  const space = swSpaceValue(row, footprint);
+  const add = space ? space.total : 0;
+  let retention = 'no';
+  if (row.capability === 'both_if_infiltrating') retention = stormwaterState.soil === 'yes' ? 'yes' : stormwaterState.soil === 'no' ? 'no' : 'if';
+  return { row, id: row.id, label: row.label, cf, plan, footprint, rate, build, lo, hi, space, cost: build + add, costLo: lo + add, costHi: hi + add,
+    retention, detention: 'yes', meetsRetentionReq: !(size.basis === 'retention' && retention === 'no') };
+}
+
+/** Everything the panel and the report need. */
+function computeStormwaterOptions() {
+  const pr = swPurpleRoofSummary();
+  const size = swSizing(pr);
+  const tier = swTier();
+  const all = SW_BMPS.map(r => swOption(r, size, tier));
+  const opts = all.filter(o => stormwaterState.show[o.id]);
+  const baseline = null; // Other options are listed for comparison only; "baseline" is used only in the roof comparison
+  let prOpt = null;
+  if (pr.parts.length) {
+    const provided = size.basis === 'retention' ? pr.ret : size.basis === 'total' ? pr.det + pr.ret : pr.det;
+    prOpt = { id: 'purple_roof', label: pr.parts.length === 1 ? pr.parts[0].profile.name : 'Purple-Roof', isPurpleRoof: true, pr,
+      cf: provided, pct: size.cf > 0 ? provided / size.cf : null, footprint: 0, cost: pr.premium,
+      retention: pr.ret > 0 ? 'yes' : 'no', detention: pr.det > 0 ? 'yes' : 'no' };
+  }
+  return { size, tier, pr, prOpt, options: opts, all, baseline, sized: size.cf > 0, ready: size.cf > 0 && opts.length > 0 };
+}
+
+// ── On-screen panel ─────────────────────────────────────────────────────────
+/** Headline / Summary print only on a single-area report — grey them out otherwise. */
+function syncHeadlineFieldsState() {
+  const multi = (typeof roofAreas !== 'undefined') && roofAreas.length > 1;
+  ['reportHeadline', 'reportSummary'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.disabled = multi;
+    el.style.opacity = multi ? '0.5' : '';
+    el.title = multi ? 'Not printed when the project has more than one roof area.' : '';
+  });
+}
+
+function renderStormwaterPanel() {
+  syncHeadlineFieldsState();
+  const host = document.getElementById('stormwaterPanelBody');
+  if (!host) return;
+  const s = stormwaterState;
+  const r = computeStormwaterOptions();
+  const nOn = SW_BMPS.filter(b => s.show[b.id]).length;
+  const status = document.getElementById('swReportStatus');
+  if (status) {
+    status.textContent = nOn ? (r.sized ? `In report: ${nOn} option${nOn === 1 ? '' : 's'}` : `${nOn} ticked — needs a volume to print`) : 'Not in report';
+    status.style.color = nOn && r.sized ? '#6B2D8B' : '#64748b';
+  }
+  const sel = (name, val, opts) => `<select data-sw="${name}" class="field-input" style="max-width:100%;">${opts.map(([v, l]) => `<option value="${v}"${String(val) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  let fieldN = 0;
+  const field = (label, html, hint) => `<div class="sw-field" style="grid-column:span ${fieldN++ < 3 ? 2 : 3};"><label title="${hint || ''}">${label}</label>${html}</div>`;
+  let html = '<div class="sw-grid">';
+  html += field('Required detention (CF)', `<input type="number" min="0" step="1" data-sw="detentionCF" value="${s.detentionCF}" placeholder="Blank = match Purple-Roof" class="field-input">`, 'From the civil engineer. Leave blank if not known.');
+  html += field('Required retention (CF)', `<input type="number" min="0" step="1" data-sw="retentionCF" value="${s.retentionCF}" placeholder="Blank = match Purple-Roof" class="field-input">`, 'Used only when no detention requirement is entered.');
+  html += field('If not known, match', sel('match', s.match, [['detention', 'Purple-Roof detention'], ['total', 'Purple-Roof retention + detention']]), 'Sizes every option to the volume the Purple-Roof alternate stores.');
+  html += field('Cost allowance', sel('tier', s.tier, [['auto', `Auto (${r.tier.label})`], ['low', 'Low'], ['typical', 'Typical'], ['high', 'High']]), 'NY jobs use High automatically (from the address).');
+  html += field('Soil infiltrates', sel('soil', s.soil, [['unsure', 'Not known'], ['yes', 'Yes'], ['no', 'No']]), 'Bioretention and open-bottom cells only retain where the soil infiltrates.');
+  html += '</div>';
+  const sp = s.space;
+  html += `<div class="sw-row"><span class="sw-row-label">Tank space value</span>
+    <label class="sw-check"><input type="checkbox" data-sw-space="on"${sp.on ? ' checked' : ''}> Space could otherwise be used</label>
+    ${sp.on ? `${sel('space.use', sp.use, [['parking', 'Parking'], ['lease', 'Leasable area']])}
+      ${sp.use === 'lease'
+        ? `<input type="number" min="0" step="0.5" data-sw="space.perSF" value="${sp.perSF}" placeholder="$/SF/yr" class="field-input sw-small">`
+        : `<input type="number" min="0" step="500" data-sw="space.perSpace" value="${sp.perSpace}" placeholder="${swSiteState() === 'NY' ? '15000' : '$/space/yr'}" class="field-input sw-small"><input type="number" min="1" step="10" data-sw="space.sfPerSpace" value="${sp.sfPerSpace}" title="SF per space" class="field-input sw-small">`}
+      <input type="number" min="1" step="1" data-sw="space.years" value="${sp.years}" title="Years" class="field-input sw-small"> yr` : ''}</div>`;
+
+  const showCost = !excludePricing;
+  html += r.sized
+    ? `<div class="sw-note"><strong>${r.size.label}: ${swFmt(r.size.cf)} CF.</strong> ${r.tier.label} allowance (${r.tier.why}). Allowances rev ${SW_DATA_REV}.</div>`
+    : `<div class="sw-note">Enter a required volume, or add a Purple-Roof alternate to a roof area, to size the options.</div>`;
+  html += '<table class="sw-table"><thead><tr><th class="sw-inc">In report</th><th>Option</th><th class="num">Storage</th><th class="num">Space</th>' + (showCost ? '<th class="num">Est. installed cost (range)</th>' : '') + '</tr></thead><tbody>';
+  if (r.prOpt) html += `<tr class="sw-pr"><td class="sw-inc"><span class="sw-muted" title="Purple-Roof is always shown when the page prints">—</span></td><td>${rpt2Esc(r.prOpt.label)} <span class="sw-muted">premium over the baseline roof</span></td><td class="num">${swFmt(r.prOpt.cf)} CF</td><td class="num">roof only</td>${showCost ? `<td class="num">${rpt2Money(r.prOpt.cost)}</td>` : ''}</tr>`;
+  r.all.forEach(o => {
+    const on = !!s.show[o.id];
+    const val = (v, unit) => r.sized ? `${swFmt(v)} ${unit}` : '—';
+    html += `<tr class="${on ? 'sw-on' : 'sw-off'}"><td class="sw-inc"><input type="checkbox" data-sw-show="${o.id}"${on ? ' checked' : ''} title="Include in the report"></td><td>${rpt2Esc(o.label)}</td><td class="num">${val(o.cf, 'CF')}</td><td class="num">${val(o.footprint, 'SF')}</td>${showCost ? `<td class="num">${r.sized ? `${rpt2Money(o.cost)} <span class="sw-muted">(${rpt2Money(o.costLo)}–${rpt2Money(o.costHi)})</span>` : '—'}</td>` : ''}</tr>`;
+  });
+  html += '</tbody></table>';
+  html += `<div class="sw-note sw-muted">Tick an option to add the "Other stormwater options" page to the report. Nothing ticked = no page.</div>`;
+  host.innerHTML = html;
+}
+
+function setStormwaterField(path, value) {
+  if (path.startsWith('space.')) stormwaterState.space[path.slice(6)] = value;
+  else stormwaterState[path] = value;
+  saveToStorage();
+  renderStormwaterPanel();
+}
+
+function setupStormwaterPanel() {
+  const panel = document.getElementById('stormwaterPanel');
+  if (!panel || panel.dataset.wired) return;
+  panel.dataset.wired = '1';
+  panel.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.swShow) { stormwaterState.show[t.dataset.swShow] = t.checked; saveToStorage(); renderStormwaterPanel(); return; }
+    if (t.dataset.swSpace === 'on') { stormwaterState.space.on = t.checked; saveToStorage(); renderStormwaterPanel(); return; }
+    if (t.dataset.sw) setStormwaterField(t.dataset.sw, t.value);
+  });
+  // Re-size when roof areas or pricing change elsewhere in the tool
+  document.addEventListener('change', (e) => { if (!panel.contains(e.target)) setTimeout(renderStormwaterPanel, 0); });
+  document.addEventListener('input', (e) => { if (e.target && e.target.id === 'projectAddress') setTimeout(renderStormwaterPanel, 0); });
+  document.addEventListener('click', (e) => { if (!panel.contains(e.target)) setTimeout(renderStormwaterPanel, 0); });
+  renderStormwaterPanel();
+}
+
+// ── Report pages ────────────────────────────────────────────────────────────
+function swRetWord(v) {
+  return v === 'yes' ? '<span class="rpt2-ret">Yes</span>' : v === 'if' ? '<span class="rpt2-ret">If soil infiltrates</span>' : '<span class="rpt2-no">No</span>';
+}
+
+function buildRpt2StormwaterPageHTML(projectInfo, r, opts) {
+  const showCost = !excludePricing;
+  // Column order: Purple-Roof, then the other options — listed for comparison, no baseline
+  const cols = [];
+  if (r.prOpt) cols.push({ kind: 'pr', o: r.prOpt });
+  r.options.forEach(o => cols.push({ kind: 'bmp', o }));
+
+  const head = (c) => {
+    const badge = '';
+    const img = c.kind === 'pr'
+      ? `<div class="rpt2-thumb">${getProfileDiagramHTML(c.o.pr.profiles[0], { width: 200, height: 84 })}</div>`
+      : `<div class="rpt2-sw-photo"><img src="${c.o.row.image}" alt=""></div>`;
+    const where = c.kind === 'pr' ? 'On the roof' : c.o.row.where;
+    return `${badge}${img}<div class="rpt2-col-name">${rpt2Esc(c.kind === 'pr' ? c.o.label : c.o.label)}</div><div class="rpt2-col-role">${rpt2Esc(where)}</div>`;
+  };
+  const rows = [];
+  rows.push({ label: 'Storage', cells: cols.map(c => {
+    if (c.kind === 'pr') {
+      const pct = c.o.pct != null ? Math.round(c.o.pct * 100) : null;
+      const sub = r.size.source === 'match' ? 'sets the volume' : (pct != null ? `${pct}% of requirement` : '');
+      return `${swFmt(c.o.cf)} CF${sub ? `<span class="rpt2-cell-sub">${sub}</span>` : ''}`;
+    }
+    return `${swFmt(c.o.cf)} CF<span class="rpt2-cell-sub">${r.size.source === 'match' ? 'matched' : '100% of requirement'}</span>`;
+  }) });
+  rows.push({ label: 'Retention', cells: cols.map(c => swRetWord(c.o.retention)) });
+  rows.push({ label: 'Detention', cells: cols.map(c => c.o.detention === 'yes' ? '<span class="rpt2-det">Yes</span>' : '<span class="rpt2-no">No</span>') });
+  rows.push({ label: 'Space taken', cls: 'rpt2-row-key', cells: cols.map(c => c.kind === 'pr'
+    ? `None<span class="rpt2-cell-sub">uses ${swFmt(c.o.pr.roofSF)} SF of roof</span>`
+    : `${swFmt(c.o.footprint)} SF<span class="rpt2-cell-sub">${c.o.row.spaceWord}</span>`) });
+  if (showCost) {
+    rows.push({ label: 'Estimated installed cost <span class="rpt2-cell-sub">budget allowance</span>', cells: cols.map(c => c.kind === 'pr'
+      ? `${rpt2Money(c.o.cost)}<span class="rpt2-cell-sub">${c.o.pr.parts.some(p => p.baseline) ? 'premium over the baseline roof' : 'full system'}${c.o.cf > 0 ? ` · $${(c.o.cost / c.o.cf).toFixed(0)}/CF` : ''}</span>`
+      : `${rpt2Money(c.o.build)}<span class="rpt2-cell-sub">${rpt2Money(c.o.lo)}–${rpt2Money(c.o.hi)} · $${c.o.rate}/CF</span>`) });
+    const anySpace = cols.some(c => c.kind === 'bmp' && c.o.space);
+    if (anySpace) rows.push({ label: 'Value of space used', cells: cols.map(c => c.kind === 'bmp' && c.o.space
+      ? `${rpt2Money(c.o.space.total)}<span class="rpt2-cell-sub">${rpt2Esc(c.o.space.text)}</span>` : '<span class="rpt2-no">—</span>') });
+  }
+
+  const n = cols.length;
+  let table = `<table class="rpt2-cmp rpt2-sw cols-${n}"><thead><tr><th class="rpt2-cmp-label"></th>`;
+  cols.forEach(c => { table += `<th class="rpt2-cmp-col ${c.kind === 'pr' ? 'is-focus' : ''}">${head(c)}</th>`; });
+  table += '</tr></thead><tbody>';
+  rows.forEach(row => {
+    table += `<tr class="${row.cls || ''}"><td class="rpt2-cmp-label">${row.label}</td>`;
+    row.cells.forEach((cell, i) => { const c = cols[i]; table += `<td class="${c.kind === 'pr' ? 'is-focus' : ''}">${cell}</td>`; });
+    table += '</tr>';
+  });
+  table += '</tbody></table>';
+
+  const kicker = ['Section 4 · Other stormwater options', `${r.size.label} · ${swFmt(r.size.cf)} CF`].join(' · ');
+  const sub = r.size.source === 'match'
+    ? `No required volume was given, so each option is sized to hold the same ${swFmt(r.size.cf)} CF the Purple-Roof alternate stores.`
+    : `Each option is sized to hold the required ${swFmt(r.size.cf)} CF.`;
+  let html = rpt2OpenSheet('rpt2-stormwater', opts);
+  html += rpt2LogoBarHTML(false);
+  html += rpt2HeadHTML(kicker, 'Other stormwater options for reference', sub + (showCost ? ` Costs are ${r.tier.label} budgeting allowances, not bids.` : ''));
+  html += table;
+  const notes = [];
+  if (r.prOpt && r.size.source === 'required' && r.prOpt.pct != null && r.prOpt.pct < 1) {
+    notes.push(`Purple-Roof holds ${swFmt(r.prOpt.cf)} CF of the ${swFmt(r.size.cf)} CF required. The remaining ${swFmt(r.size.cf - r.prOpt.cf)} CF would need another option; that combination is not priced here.`);
+  }
+  if (r.prOpt) notes.push(getEstimatedStorageFootnoteHTML().replace(/^\*/, 'Purple-Roof storage: '));
+  if (r.options.some(o => o.row.accessPathFt)) notes.push('Tank space includes a 3 ft access path on two sides of the storage.');
+  notes.push('Sizing, cost basis, sources and site requirements for each option are in Appendix C.');
+  html += notes.map(t => `<div class="rpt2-fine">${t}</div>`).join('');
+  html += rpt2CloseSheet(projectInfo, 'Stormwater options');
+  return html;
+}
+
+function buildRpt2BmpSheetHTML(o, r, projectInfo, opts) {
+  const row = o.row;
+  const isBase = r.baseline && r.baseline.id === o.id;
+  const showCost = !excludePricing;
+  const tiles = [
+    { k: 'Storage', v: swFmt(o.cf), s: 'CF' },
+    { k: 'Space taken', v: swFmt(o.footprint), s: `SF ${row.spaceWord}` },
+    { k: 'Retention', v: o.retention === 'yes' ? 'Yes' : o.retention === 'if' ? 'If soil infiltrates' : 'No', cls: o.retention === 'no' ? 'rpt2-no' : 'rpt2-ret' },
+    { k: 'Detention', v: 'Yes', cls: 'rpt2-det' }
+  ];
+  if (showCost) tiles.push({ k: 'Est. installed cost', v: rpt2Money(o.build), s: `${rpt2Money(o.lo)}–${rpt2Money(o.hi)}` });
+  const conds = row.conditions.map(c => SW_SHARED_CONDITIONS[c] || c);
+
+  let html = rpt2OpenSheet('rpt2-bmp', opts);
+  html += rpt2LogoBarHTML(false);
+  html += rpt2HeadHTML(`Stormwater option · ${rpt2Esc(row.where)}`,
+    rpt2Esc(row.label) + ` <span class="rpt2-role-badge rpt2-role-inline ${isBase ? 'is-baseline' : ''}">${isBase ? 'Stormwater baseline' : 'Alternate'}</span>`,
+    `Sized to ${swFmt(o.cf)} CF — ${r.size.source === 'match' ? r.size.label.replace(/^Matched/, 'matched') : 'the ' + r.size.label.toLowerCase()}.`);
+  html += `<div class="rpt2-bmp-photo"><img src="${row.image}" alt="${rpt2Esc(row.label)}"></div>`;
+  html += `<div class="rpt2-tiles cols-${tiles.length}">` + tiles.map(t =>
+    `<div class="rpt2-tile"><div class="rpt2-tile-k">${t.k}</div><div class="rpt2-tile-v ${t.cls || ''}${t.v.length > 9 ? ' is-long' : ''}">${t.v}</div>${t.s ? `<div class="rpt2-tile-s">${t.s}</div>` : ''}</div>`).join('') + '</div>';
+  const plan = row.accessPathFt
+    ? `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.plan)} SF of storage, plus a ${row.accessPathFt} ft access path on ${row.accessSides} sides = ${swFmt(o.footprint)} SF.`
+    : `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF of footprint = ${swFmt(o.footprint)} SF.`;
+  html += `<div class="rpt2-section-title">How it is sized</div><div class="rpt2-profile-notes">${plan}${showCost ? ` Cost: ${swFmt(o.cf)} CF × $${o.rate}/CF (${r.tier.label}) = ${rpt2Money(o.build)}.` : ''}${o.space ? ` Value of space used: ${rpt2Esc(o.space.text)} = ${rpt2Money(o.space.total)}.` : ''}</div>`;
+  html += `<div class="rpt2-sw-cols"><div><div class="rpt2-section-title">What the site needs</div><ul class="rpt2-list">${conds.map(c => `<li>${rpt2Esc(c)}</li>`).join('')}</ul></div>`;
+  html += `<div><div class="rpt2-section-title">Ownership and maintenance</div><div class="rpt2-profile-notes">${rpt2Esc(row.ownership)}</div><div class="rpt2-profile-notes" style="margin-top:0.6em;">${rpt2Esc(row.notes)}</div></div></div>`;
+  html += rpt2CloseSheet(projectInfo, 'Stormwater option · ' + row.label);
+  return html;
+}
+
+function buildRpt2StormwaterDetailsInner(r) {
+  const showCost = !excludePricing;
+  const ordered = r.options;
+  let h = '<div class="rpt2-swd">';
+  ordered.forEach(o => {
+    const row = o.row;
+    const isBase = r.baseline && r.baseline.id === o.id;
+    const conds = row.conditions.map(c => SW_SHARED_CONDITIONS[c] || c);
+    const plan = row.accessPathFt
+      ? `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.plan)} SF of storage + ${row.accessPathFt} ft access on ${row.accessSides} sides = ${swFmt(o.footprint)} SF.`
+      : `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.footprint)} SF.`;
+    h += `<div class="rpt2-swd-card">
+      <div class="rpt2-swd-img"><img src="${row.image}" alt=""></div>
+      <div class="rpt2-swd-body">
+        <div class="rpt2-swd-name">${rpt2Esc(row.label)}</div>
+        <div class="rpt2-swd-where">${rpt2Esc(row.where)}</div>
+        <div class="rpt2-swd-line"><b>Sizing.</b> ${plan}${showCost ? ` ${swFmt(o.cf)} CF × $${o.rate}/CF (${r.tier.label}) = ${rpt2Money(o.build)}.` : ''}${o.space ? ` Space value: ${rpt2Esc(o.space.text)} = ${rpt2Money(o.space.total)}.` : ''}</div>
+        <div class="rpt2-swd-line"><b>Site needs.</b> ${conds.map(rpt2Esc).join('; ')}.</div>
+        <div class="rpt2-swd-line"><b>Ownership.</b> ${rpt2Esc(row.ownership)} ${rpt2Esc(row.notes)}</div>
+      </div>
+    </div>`;
+  });
+  h += '</div>';
+  return h;
+}
+
+function buildRpt2StormwaterAppendixInner(r) {
+  const showCost = !excludePricing;
+  let h = `<div class="rpt2-section-title">Sizing</div><div class="rpt2-profile-notes">
+    Every option is sized to the same volume: ${r.size.source === 'match'
+      ? `the ${swFmt(r.size.cf)} CF the Purple-Roof alternate stores (${r.size.basis === 'total' ? 'retention + detention' : r.size.basis}), because no required volume was given`
+      : `the required ${r.size.basis} of ${swFmt(r.size.cf)} CF`}.
+    Space taken = volume ÷ storage per SF of footprint; tanks add a 3 ft access path on two sides, with the storage plan taken as square.
+    Purple-Roof storage is the estimated volume of the selected profile(s); its cost is the premium over the roof baseline in each roof area.</div>`;
+  if (showCost) h += `<div class="rpt2-section-title">Cost allowances (rev ${SW_DATA_REV}) — ${r.tier.label} column used (${rpt2Esc(r.tier.why)})</div><div class="rpt2-profile-notes">${rpt2Esc(SW_COST_NOTE)}</div>`;
+  h += '<table class="rpt2-table" style="margin-top:0.8em;"><thead><tr><th>Option</th><th class="num">Storage CF/SF</th>' + (showCost ? '<th class="num">Low</th><th class="num">Typical</th><th class="num">High</th>' : '') + '</tr></thead><tbody>';
+  SW_BMPS.forEach(b => { h += `<tr><td>${rpt2Esc(b.label)}</td><td class="num">${b.storageCfSf}</td>${showCost ? `<td class="num">$${b.low}/CF</td><td class="num">$${b.typical}/CF</td><td class="num">$${b.high}${b.id === 'vault' ? '+' : ''}/CF</td>` : ''}</tr>`; });
+  h += '</tbody></table>';
+  if (showCost) {
+    h += '<div class="rpt2-section-title">Cost basis and sources</div>';
+    r.options.forEach(o => { h += `<div class="rpt2-fine" style="margin-top:0.5em;"><strong>${rpt2Esc(o.row.label)}.</strong> ${rpt2Esc(o.row.costBasis)} ${rpt2Esc(o.row.source)}</div>`; });
+  }
+  return h;
+}
+
+function rpt2PageRange(first, count) {
+  if (!count) return '';
+  return count > 1 ? `pp. ${first}–${first + count - 1}` : `p. ${first}`;
+}
+
+function buildRpt2ContentsHTML(rows) {
+  let h = '<div class="rpt2-section-title">In this report</div><table class="rpt2-contents"><tbody>';
+  rows.forEach(r => {
+    h += `<tr class="${r.cls || ''}"><td class="rpt2-ct-no">${r.no}</td><td class="rpt2-ct-name">${r.name}</td><td class="rpt2-ct-what">${r.what}</td><td class="rpt2-ct-pg">${r.pages}</td></tr>`;
+  });
+  return h + '</tbody></table>';
+}
+
+function buildRpt2AppendixDividerHTML(projectInfo, opts) {
+  let html = rpt2OpenSheet('rpt2-appendix rpt2-divider', opts);
+  html += '<div class="rpt2-support-band">Appendix · supporting data for verification</div>';
+  html += rpt2LogoBarHTML(false);
+  html += rpt2HeadHTML('Appendix', 'Supporting data', '');
+  html += `<div class="rpt2-divider-lead">The report ends on page ${opts.reportEndsOn}. The pages that follow are reference material for anyone who wants to check the figures in the report: how they were calculated, the inputs used, and where they come from.</div>`;
+  html += '<table class="rpt2-contents rpt2-contents-appx"><tbody>';
+  opts.items.forEach(it => {
+    html += `<tr><td class="rpt2-ct-no">${it.letter}</td><td class="rpt2-ct-name">${rpt2Esc(it.title)}</td><td class="rpt2-ct-what">${rpt2Esc(it.what)}</td><td class="rpt2-ct-pg">${it.pages}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  html += rpt2CloseSheet(projectInfo, 'Appendix');
   return html;
 }
 
 function buildReportHTML() {
   const projectInfo = getProjectInfoForReport();
   const areas = getReportAreas();
-  const tabs = collectReportTabs(areas);
-  let printContent = '<div class="report-print-root">';
-
-  printContent += buildReportCoverPageHTML(projectInfo, areas, {
-    tabs,
-    sheetId: 'rpt-front',
-    activeIds: ['rpt-front']
-  });
-
-  printContent += buildReportSummaryPageHTML(projectInfo, areas, {
-    tabs,
-    sheetId: 'rpt-summary',
-    activeIds: ['rpt-summary']
-  });
-
-  // One compact area page per roof area (2+ profiles, or a plan snip)
+  const sw = computeStormwaterOptions();
+  const swOn = !!(sw && sw.ready);
+  const tabs = collectReportTabsV2(areas, sw);
   const compareAreas = areas.filter(areaGetsReportPage);
-  compareAreas.forEach((area, idx) => {
-    const isLastCompare = idx === compareAreas.length - 1;
-    const sheetId = reportAnchorId('rpt-area-', area.id || (idx + 1));
-    printContent += buildReportComparePageHTML(projectInfo, area, {
-      showProjectRollup: isLastCompare && hasMultipleRoofAreas(),
+
+  // Build the sections first so the contents and the appendix divider can show real page numbers (one sheet = one page).
+  const compareSheets = compareAreas.map((area) => {
+    const sheetId = reportAnchorId('rpt-area-', area.id || 1);
+    return buildRpt2ComparePageHTML(projectInfo, area, {
       areaIndex: areas.findIndex(a => a.id === area.id) + 1,
       areaTotal: areas.length,
-      tabs,
-      sheetId,
-      extraAnchors: [],
-      activeIds: [sheetId]
+      singleArea: areas.length === 1,
+      tabs, sheetId, activeIds: [sheetId]
     });
   });
+  const profileSheets = [];
+  const seen = new Set();
+  areas.forEach(area => area.profiles.forEach(profile => {
+    if (!profile || seen.has(profile.id)) return;
+    seen.add(profile.id);
+    const sheetId = reportAnchorId('rpt-profile-', profile.id);
+    profileSheets.push(buildRpt2ProfilePageHTML(profile, projectInfo, areas, { tabs, sheetId, activeIds: [sheetId] }));
+  }));
+  const otherSheets = swOn ? [buildRpt2StormwaterPageHTML(projectInfo, sw, { tabs, sheetId: 'rpt-stormwater', activeIds: ['rpt-stormwater'] })] : [];
+  const appx = buildRpt2AppendixPagesHTML(projectInfo, areas, { tabs, sheetId: '', activeIds: ['rpt-appendix'], sw: swOn ? sw : null });
 
-  // One properties page per unique profile (not tied to a roof area)
-  const seenProfileIds = new Set();
-  areas.forEach((area) => {
-    area.profiles.forEach((profile) => {
-      if (!profile || seenProfileIds.has(profile.id)) return;
-      seenProfileIds.add(profile.id);
-      const sheetId = reportAnchorId('rpt-profile-', profile.id);
-      printContent += buildProfileSheetHTML(profile, projectInfo, {
-        tabs,
-        sheetId,
-        extraAnchors: [],
-        activeIds: [sheetId]
-      });
-    });
+  // Page numbers
+  let pg = 2;
+  const cmpFirst = pg; pg += compareSheets.length;
+  const profFirst = pg; pg += profileSheets.length;
+  const otherFirst = pg; pg += otherSheets.length;
+  const reportEndsOn = pg - 1;
+  const dividerPage = pg; pg += 1;
+  const appxWhat = {
+    A: 'Layer-by-layer depth, weight and cost for each profile.',
+    B: 'Material densities, cost rates, and the Direct vs. SSW pricing basis.',
+    C: 'How the other stormwater options are sized and priced, and what each needs on site.',
+    D: 'Links to product data, specifications, details and manuals.'
+  };
+  const items = [];
+  let ap = pg;
+  appx.forEach(p => {
+    const last = items[items.length - 1];
+    if (last && last.letter === p.letter) { last.count++; }
+    else items.push({ letter: p.letter, title: p.title.replace(/: option details$/, ''), first: ap, count: 1,
+      what: p.title === 'Resources' ? appxWhat.D : (appxWhat[p.letter] || '') });
+    ap++;
   });
+  const totalPages = ap - 1;
+  items.forEach(it => { it.pages = rpt2PageRange(it.first, it.count); });
+  items.forEach(it => { if (/^Stormwater options/.test(it.title)) it.title = 'Stormwater options: sizing, cost basis and option details'; });
 
-  printContent += buildReportNotesHTML(projectInfo, {
-    tabs,
-    sheetId: 'rpt-appendix',
-    extraAnchors: [],
-    activeIds: ['rpt-appendix']
-  });
-  printContent += '</div>';
-  return printContent;
+  const contents = [
+    { no: '1', name: 'Project overview', what: 'Project details and what this report compares.', pages: 'p. 1' },
+    { no: '2', name: 'Roof comparison', what: 'Baseline roof vs. Purple-Roof alternates: depth, loads, stormwater and estimated installed cost.', pages: rpt2PageRange(cmpFirst, compareSheets.length) },
+    { no: '3', name: 'Profile details', what: 'One page per profile: cross-section, loads and assembly.', pages: rpt2PageRange(profFirst, profileSheets.length) }
+  ];
+  if (otherSheets.length) contents.push({ no: '4', name: 'Other stormwater options', what: 'For reference: Purple-Roof beside other ways to store the same water.', pages: rpt2PageRange(otherFirst, 1) });
+  contents.push({ no: '', name: 'Appendix', what: 'Supporting data for verification only: calculations, inputs and sources. Not needed to follow the report.', pages: rpt2PageRange(dividerPage, totalPages - dividerPage + 1), cls: 'is-appx' });
+
+  let html = '<div class="report-print-root rpt2-root">';
+  html += buildRpt2ProjectPageHTML(projectInfo, areas, { tabs, sheetId: 'rpt-front', activeIds: ['rpt-front'], contentsHtml: buildRpt2ContentsHTML(contents) });
+  html += compareSheets.join('') + profileSheets.join('') + otherSheets.join('');
+  html += buildRpt2AppendixDividerHTML(projectInfo, { tabs, sheetId: 'rpt-appendix', activeIds: ['rpt-appendix'], reportEndsOn, items });
+  html += appx.map(p => p.html).join('');
+  html += '</div>';
+
+  let n = 0;
+  html = html.replace(/%%PG%%/g, () => `Page ${++n} of ${totalPages}`);
+  return html;
 }
 
 function showReportPreview() {
   ensureReportDateToday();
+  ensureReportV2Styles();
   const areas = getReportAreas();
   const totalProfiles = areas.reduce((n, a) => n + a.profiles.length, 0);
   if (totalProfiles === 0) {
@@ -6239,14 +7534,11 @@ function showProfileSheetPreview(profileId, opts = {}) {
   document.body.style.overflow = 'hidden';
 
   const slug = (str) => String(str || '').replace(/[^a-z0-9-_]+/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
-  const sheet = buildProfileSheetHTML(profile, info, {
-    tabs: [],
-    sheetId: 'rpt-profile-single',
-    extraAnchors: [],
-    activeIds: [],
-    standalone: true
-  }).replace('class="profile-sheet print-sheet"', 'class="profile-sheet print-sheet no-tabs"');
-  lastReportHTML = '<div class="report-print-root">' + sheet + '</div>';
+  ensureReportV2Styles();
+  const sheet = buildRpt2ProfilePageHTML(profile, info, [], {
+    tabs: [], sheetId: 'rpt-profile-single', activeIds: [], standalone: true
+  }).replace('%%PG%%', '');
+  lastReportHTML = '<div class="report-print-root rpt2-root">' + sheet + '</div>';
   lastReportFileName = (slug(profile.name) || 'profile') + '-profile-sheet.html';
 
   inlineReportImages(lastReportHTML).then((html) => {
@@ -6447,7 +7739,8 @@ function getReportPrintCss() {
     }
     img { max-width: 100%; height: auto; }
   `;
-  return `@page { size: letter portrait; margin: 0.4in 0 0.4in 0.5in; }
+  return `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @page { size: letter portrait; margin: 0.4in 0 0.4in 0.5in; }
     html, body { margin: 0; padding: 0; background: #fff; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
     table { width: 100%; border-collapse: collapse; }
@@ -6455,7 +7748,8 @@ function getReportPrintCss() {
     @media print {
       html, body { width: auto; height: auto; overflow: visible; }
       ${sheet}
-    }`;
+    }
+    ${REPORT_V2_CSS}`;
 }
 
 function absolutizeReportHtml(html) {
@@ -6652,7 +7946,7 @@ function setupEventListeners() {
   document.getElementById('saveProjectBtn')?.addEventListener('click', saveProject);
 
   // Project form auto-save (persists across refresh)
-  ['projectName', 'client', 'projectAddress', 'preparedBy', 'reportDate', 'anticipatedInstallation'].forEach(id => {
+  ['projectName', 'client', 'clientContact', 'projectAddress', 'preparedBy', 'reportDate', 'anticipatedInstallation', 'reportHeadline', 'reportSummary'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('input', scheduleAutoSave);
@@ -7862,8 +9156,8 @@ function buildLayerCostTable(profile, roofArea, pricingMode, opts = {}) {
   const fs = summary ? '10px' : (sheet ? '9.5px' : (compact ? '8.5px' : '10px'));
   const tblFs = summary ? '10px' : (sheet ? '10px' : (compact ? '8.5px' : '11px'));
   const gs = globalSettings;
-  const hoistRate  = gs.hoistingRate  ?? 93.50;
-  const laborRate  = gs.laborRate     ?? 105.00;
+  const hoistRate  = gs.hoistingRate  ?? 98.18;
+  const laborRate  = gs.laborRate     ?? 110.25;
   const mDirect    = gs.markupDirect  ?? 1.30;
   const mSSW       = gs.markupSSW     ?? 1.15;
   const edgLF      = gs.edgingPer1000 ?? 100;
@@ -8495,8 +9789,8 @@ function saveProject() {
 function resetSettings() {
   if (confirm('Reset all settings to defaults?')) {
     globalSettings = {
-      hoistingRate: 93.50,
-      laborRate: 105.00,
+      hoistingRate: 98.18,
+      laborRate: 110.25,
       markupDirect: 1.30,
       markupSSW:    1.15,
       markupMultiplier: 1.30,
@@ -8507,8 +9801,8 @@ function resetSettings() {
       reportDisclaimer: 'All weights shown are preliminary. Final structural loads must be confirmed by the project structural engineer per applicable code.',
       includePricingReports: true,
     };
-    document.getElementById('hoistingRate').value = 93.50;
-    document.getElementById('laborRate').value = 105.00;
+    document.getElementById('hoistingRate').value = 98.18;
+    document.getElementById('laborRate').value = 110.25;
     document.getElementById('markupDirect').value = 1.30;
     document.getElementById('markupSSW').value = 1.15;
     document.getElementById('markupMultiplier').value = 1.30;
