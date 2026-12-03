@@ -2287,7 +2287,7 @@
         <button id="resetBmpGlobalsBtn" style="margin-left:auto; font-size:10px; padding:2px 8px; background:#91A206; border:none; border-radius:2px; color:white; cursor:pointer;">Reset to Defaults</button>
       </div>
       <div style="padding:3px 12px 2px; background:#f8f8f4; border-bottom:1px solid #ddd; font-size:10px; color:#666;">
-        Used by the Other Stormwater Options panel and report page. Space taken = volume ÷ storage per SF of footprint (+ access path for tanks).
+        Used by the Other Stormwater Options panel and report page. Space taken = volume ÷ storage per SF of footprint (+ side slopes and access space where set).
         Cost = volume × $/CF for the Low / Typical / High column (NY jobs use High). Defaults from the Purple-Roof Qualifier, rev 2026-11-18. Edited cells and changed images are highlighted; all fields save automatically.
       </div>
       <div id="bmpGlobalsContainer" style="overflow-x:auto;"></div>
@@ -6982,7 +6982,7 @@ function buildRpt2AppendixPagesHTML(projectInfo, areas, opts) {
 // Data: copied from the Purple-Roof Qualifier seed (src/data/defaultData.js, bmpCosts rev 2026-11-18).
 // Sizing (same arithmetic as the Qualifier's engine/bmpBaseline.js):
 //   volume    = required storage (CF) when entered; otherwise the volume the Purple-Roof alternate(s) store
-//   footprint = volume ÷ storage per SF of footprint; tanks add a 3 ft access path on 2 sides (storage plan taken as square)
+//   footprint = volume ÷ storage per SF of footprint; tanks add 3 ft access on 2 sides, cells 3 ft on 4 sides (storage plan taken as square)
 //   cost      = volume × $/CF for the allowance tier (Low / Typical / High; NY jobs use High), + optional value of tank space
 // The tool never sizes or prices an option beyond that arithmetic.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -7006,7 +7006,7 @@ const SW_BMPS = [
     notes: 'Detention and retention come from the same footprint.',
     conditions: ['Enough open landscape area for the pond', 'S2', 'S3', 'S4', 'S5', 'The area is not needed for parking, amenity space or access'] },
   { id: 'cells', short: 'Underground passive cells', label: 'Underground passive cells', image: 'bmp/cells.jpg', where: 'Below grade, under paving', spaceWord: 'under paving',
-    capability: 'both_if_infiltrating', storageCfSf: 2.5, low: 9, typical: 14, high: 20, accessPathFt: 0, accessSides: 4,
+    capability: 'both_if_infiltrating', storageCfSf: 2.5, low: 9, typical: 14, high: 20, accessPathFt: 3, accessSides: 4,   // ~3 ft working space around the bed (can't be built tight to foundations)
     costBasis: 'Underground arch chamber system, all-in $/CF of storage: chambers, stone envelope, excavation, manifolds, paving restoration. Allowance $9 / $14 / $20 per CF.',
     ownership: 'Inspection ports and pretreatment clean-out; sitework trade; excavation during the site utilities phase.',
     source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. Published: Brentwood arch chamber $9.45–13.24/CF.',
@@ -7182,7 +7182,7 @@ function swOption(row, size, tier) {
   const cf = size.cf;
   const plan = cf > 0 ? cf / row.storageCfSf : 0;
   // Storage plan taken as square. Ponds may add side slopes (H:V × (water depth + freeboard)) on all sides,
-  // then any option may add an access path on 2–4 sides.
+  // then any option may add access space on 1–4 sides.
   const slopeBand = (row.slopeRatio || 0) * ((row.waterDepthFt || 0) + (row.freeboardFt || 0));
   let footprint = plan;
   if (plan > 0 && (slopeBand > 0 || row.accessPathFt > 0)) {
@@ -7384,7 +7384,7 @@ function buildRpt2StormwaterPageHTML(projectInfo, r, opts) {
   if (adds.length) {
     const groups = {};
     adds.forEach(o => {
-      const what = [o.slopeBand > 0 ? 'side slopes and freeboard' : '', o.row.accessPathFt > 0 ? `a ${o.row.accessPathFt} ft access path on ${o.row.accessSides || 2} side${(o.row.accessSides || 2) === 1 ? '' : 's'}` : ''].filter(Boolean).join(' plus ');
+      const what = [o.slopeBand > 0 ? 'side slopes and freeboard' : '', o.row.accessPathFt > 0 ? `${o.row.accessPathFt} ft of access space on ${o.row.accessSides || 2} side${(o.row.accessSides || 2) === 1 ? '' : 's'}` : ''].filter(Boolean).join(' plus ');
       (groups[what] = groups[what] || []).push((o.row.short || o.row.label).toLowerCase());
     });
     notes.push('Space taken includes ' + Object.entries(groups).map(([what, names]) => `${what} (${names.join(', ')})`).join('; ') + '.');
@@ -7431,7 +7431,7 @@ function swSizingText(o) {
   const row = o.row;
   let t = `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.plan)} SF of storage`;
   if (o.slopeBand > 0) t += `; side slopes ${row.slopeRatio}:1 over ${swFmt((row.waterDepthFt || 0) + (row.freeboardFt || 0), 2)} ft (${row.waterDepthFt || 0} ft water + ${row.freeboardFt || 0} ft freeboard) add ${swFmt(o.slopeBand, 1)} ft on each side`;
-  if (row.accessPathFt > 0) t += `; ${row.accessPathFt} ft access path on ${row.accessSides || 2} side${(row.accessSides || 2) === 1 ? '' : 's'}`;
+  if (row.accessPathFt > 0) t += `; ${row.accessPathFt} ft access space on ${row.accessSides || 2} side${(row.accessSides || 2) === 1 ? '' : 's'}`;
   return t + (o.footprint !== o.plan ? ` = ${swFmt(o.footprint)} SF total.` : '.');
 }
 
@@ -7465,10 +7465,10 @@ function buildRpt2StormwaterAppendixInner(r) {
     Every option is sized to the same volume: ${r.size.source === 'match'
       ? `the ${swFmt(r.size.cf)} CF the Purple-Roof alternate stores (${r.size.basis === 'total' ? 'retention + detention' : r.size.basis}), because no required volume was given`
       : `the required ${r.size.basis} of ${swFmt(r.size.cf)} CF`}.
-    Space taken = volume ÷ storage per SF of footprint, plus any side slopes and access paths listed below (storage plan taken as square). Cost = volume × $/CF, except permeable pavers, which are priced per SF of pavement.
+    Space taken = volume ÷ storage per SF of footprint, plus any side slopes and access space listed below (storage plan taken as square). Cost = volume × $/CF, except permeable pavers, which are priced per SF of pavement.
     Purple-Roof storage is the estimated volume of the selected profile(s); its cost is the premium over the roof baseline in each roof area.</div>`;
   if (showCost) h += `<div class="rpt2-section-title">Cost allowances (rev ${SW_DATA_REV}) — ${r.tier.label} column used (${rpt2Esc(r.tier.why)})</div><div class="rpt2-profile-notes">${rpt2Esc(SW_COST_NOTE)}</div>`;
-  const addsText = (b) => [b.slopeRatio > 0 && ((b.waterDepthFt || 0) + (b.freeboardFt || 0)) > 0 ? `${b.slopeRatio}:1 slopes, ${b.waterDepthFt || 0} ft water + ${b.freeboardFt || 0} ft freeboard` : '', b.accessPathFt > 0 ? `${b.accessPathFt} ft path, ${b.accessSides || 2} sides` : ''].filter(Boolean).join('; ') || 'None';
+  const addsText = (b) => [b.slopeRatio > 0 && ((b.waterDepthFt || 0) + (b.freeboardFt || 0)) > 0 ? `${b.slopeRatio}:1 slopes, ${b.waterDepthFt || 0} ft water + ${b.freeboardFt || 0} ft freeboard` : '', b.accessPathFt > 0 ? `${b.accessPathFt} ft access space, ${b.accessSides || 2} sides` : ''].filter(Boolean).join('; ') || 'None';
   h += '<table class="rpt2-table" style="margin-top:0.8em;"><thead><tr><th>Option</th><th class="num">Storage CF/SF</th><th>Added to footprint</th>' + (showCost ? '<th class="num">Low</th><th class="num">Typical</th><th class="num">High</th>' : '') + '</tr></thead><tbody>';
   swRows().forEach(b => { h += `<tr><td>${rpt2Esc(b.label)}</td><td class="num">${b.storageCfSf}</td><td>${rpt2Esc(addsText(b))}</td>${showCost ? `<td class="num">$${b.low}/${b.priceUnit === 'SF' ? 'SF' : 'CF'}</td><td class="num">$${b.typical}/${b.priceUnit === 'SF' ? 'SF' : 'CF'}</td><td class="num">$${b.high}${b.id.indexOf('vault') === 0 ? '+' : ''}/${b.priceUnit === 'SF' ? 'SF' : 'CF'}</td>` : ''}</tr>`; });
   h += '</tbody></table>';
@@ -8310,8 +8310,8 @@ function renderBmpGlobalsTable() {
     { k: 'slopeRatio', label: 'Side slope<br>H:V', step: '0.5', pond: true },
     { k: 'waterDepthFt', label: 'Water<br>depth ft', step: '0.25', pond: true },
     { k: 'freeboardFt', label: 'Freeboard<br>ft', step: '0.25', pond: true },
-    { k: 'accessPathFt', label: 'Access path<br>ft', step: '0.5' },
-    { k: 'accessSides', label: 'Path<br>sides', step: '1', min: 1, max: 4 }
+    { k: 'accessPathFt', label: 'Access space<br>ft', step: '0.5' },
+    { k: 'accessSides', label: 'Access<br>sides', step: '1', min: 1, max: 4 }
   ];
   let h = '<table class="lib-table" style="width:100%; min-width:1080px; font-size:12px;"><thead><tr><th style="text-align:left; width:120px;">Image</th><th style="text-align:left;">Option</th>';
   cols.forEach(c => { h += `<th style="text-align:right;">${c.label}</th>`; });
@@ -8338,7 +8338,7 @@ function renderBmpGlobalsTable() {
     h += '</tr>';
   });
   h += '</tbody></table>';
-  h += '<div style="padding:4px 12px 8px; font-size:10px; color:#666;">Footprint = storage area (volume ÷ storage per SF, taken as square) + side slopes on all four sides (slope × (water depth + freeboard), ponds only) + access path on the number of sides given. Permeable pavers are priced per SF of pavement (cost = paver area × $/SF); every other option per CF of storage. Custom images stay in this browser and in backups; shared links use the standard drawings.</div>';
+  h += '<div style="padding:4px 12px 8px; font-size:10px; color:#666;">Footprint = storage area (volume ÷ storage per SF, taken as square) + side slopes on all four sides (slope × (water depth + freeboard), ponds only) + access / working space on the number of sides given (tanks: maintenance access; cells: installation room around the bed). Permeable pavers are priced per SF of pavement (cost = paver area × $/SF); every other option per CF of storage. Custom images stay in this browser and in backups; shared links use the standard drawings.</div>';
   host.innerHTML = h;
   if (host.dataset.wired) return;
   host.dataset.wired = '1';
