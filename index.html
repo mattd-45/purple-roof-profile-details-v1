@@ -2116,7 +2116,7 @@
       #stormwaterPanel .sw-row-label { font-size:11px; color:#666; width:110px; flex-shrink:0; }
       #stormwaterPanel .sw-check { display:flex; align-items:center; gap:4px; cursor:pointer; }
       #stormwaterPanel .sw-check input { accent-color:#6B2D8B; }
-      #stormwaterPanel .sw-small { width:96px; }
+      #stormwaterPanel .sw-small { width:96px !important; flex:0 0 96px !important; }
       #stormwaterPanel select.field-input { width:auto; }
       #stormwaterPanel .sw-note { margin-top:10px; font-size:12px; color:#475569; }
       #stormwaterPanel .sw-table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }
@@ -2129,6 +2129,7 @@
       #stormwaterPanel .sw-off td:not(.sw-inc) { color:#94a3b8; }
       #stormwaterPanel .sw-tag { font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; background:#1e293b; color:#fff; border-radius:999px; padding:1px 7px; margin-left:4px; }
       #stormwaterPanel .sw-muted { color:#64748b; font-size:11px; }
+      #stormwaterPanel .sw-warn { color:#92400e; font-size:11px; font-weight:600; }
       @media (max-width: 800px) { #stormwaterPanel .sw-grid { grid-template-columns:1fr 1fr; } #stormwaterPanel .sw-field { grid-column:span 1 !important; } }
     </style>
     <div id="stormwaterPanelBody"></div>
@@ -2277,6 +2278,19 @@
       <div id="materialsTableContainer" style="overflow-x:auto;">
         <!-- populated by renderMaterialsTable() -->
       </div>
+    </div>
+
+    <!-- ── OTHER STORMWATER OPTIONS — storage & cost allowances ── -->
+    <div style="border-top: 2px solid #91A206; margin-top: 0;">
+      <div style="background:#2D2C27; color:white; padding:5px 12px; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:2;">
+        <span>OTHER STORMWATER OPTIONS — storage &amp; cost allowances (editable)</span>
+        <button id="resetBmpGlobalsBtn" style="margin-left:auto; font-size:10px; padding:2px 8px; background:#91A206; border:none; border-radius:2px; color:white; cursor:pointer;">Reset to Defaults</button>
+      </div>
+      <div style="padding:3px 12px 2px; background:#f8f8f4; border-bottom:1px solid #ddd; font-size:10px; color:#666;">
+        Used by the Other Stormwater Options panel and report page. Space taken = volume ÷ storage per SF of footprint (+ access path for tanks).
+        Cost = volume × $/CF for the Low / Typical / High column (NY jobs use High). Defaults from the Purple-Roof Qualifier, rev 2026-11-18. Edited cells are highlighted; all fields save automatically.
+      </div>
+      <div id="bmpGlobalsContainer" style="overflow-x:auto;"></div>
     </div>
 
     <!-- ── PROFILE COST TABLE — all profiles, calculated & stored values ── -->
@@ -4269,6 +4283,7 @@ async function init() {
   const fromShare = await tryApplyShareFromUrl();
   setupEventListeners();
   renderMaterialsTable();       // replaces renderMaterialProps
+  renderBmpGlobalsTable();
   renderStoredData();
   syncSelectedFromActiveArea();
   renderMultiAreaUI();
@@ -6918,7 +6933,11 @@ function buildRpt2AppendixPagesHTML(projectInfo, areas, opts) {
   const resLetter = opts.sw ? 'D' : 'C';
   if (opts.sw) {
     page('C', 'Stormwater options: sizing and cost basis', '', buildRpt2StormwaterAppendixInner(opts.sw));
-    page('C', 'Stormwater options: option details', 'What each option needs on site, how it is sized, and who owns it.', buildRpt2StormwaterDetailsInner(opts.sw));
+    // Four option cards fit a page; more go onto a second page
+    for (let i = 0; i < opts.sw.options.length; i += 4) {
+      page('C', 'Stormwater options: option details', 'What each option needs on site, how it is sized, and who owns it.',
+        buildRpt2StormwaterDetailsInner(Object.assign({}, opts.sw, { options: opts.sw.options.slice(i, i + 4) })));
+    }
   }
 
   // C/D — resources from the Resource Portal
@@ -6987,15 +7006,42 @@ const SW_BMPS = [
     source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. Published: Brentwood precast concrete tank $13.22–15.08/CF.',
     notes: 'Detention only. Counts toward retention only with reuse or infiltration.',
     conditions: ['Enough open site area to bury the tank', 'S4', 'A pump or gravity outlet to the sewer is available', 'Maintenance access to the tank can be kept clear'] },
-  { id: 'vault', label: 'Tank inside the building (below or above grade)', image: 'bmp/vault.jpg', where: 'Inside the building', spaceWord: 'inside the building',
+  { id: 'vault', label: 'Tank inside the building, below grade', image: 'bmp/vault.jpg', where: 'Inside the building, below grade (cellar or unusable space)', spaceWord: 'below grade, no other use',
     capability: 'detention', storageCfSf: 6, accessPathFt: 3, accessSides: 2, low: 25, typical: 35, high: 50,
-    costBasis: 'Tank on a constrained urban site, inside the building, all-in $/CF: structure, waterproofing, pumps, piping, building coordination. Allowance $25 / $35 / $50+ per CF. Excludes the value of displaced floor area.',
-    ownership: 'Pump service, confined-space inspection, electrical; concrete and plumbing trades; displaces floor area; usually the last item coordinated.',
+    costBasis: 'Tank inside the building in a cellar or other space with no other use, all-in $/CF: structure, waterproofing, pumps, piping, building coordination. Allowance $25 / $35 / $50+ per CF. No floor-area value is charged because the space has no other use.',
+    ownership: 'Pump service, confined-space inspection, electrical; concrete and plumbing trades; usually the last item coordinated in the cellar.',
     source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. High end is open-ended ($50+).',
-    notes: 'Detention only. Uses building floor area; needs a cellar, first-floor or above-grade space.',
-    conditions: ['S6', 'Pump capacity and power are available for the tank', 'The slab or floor structure can take the tank', 'Maintenance access to the tank can be kept clear'] }
+    notes: 'Detention only. Uses cellar or other space that has no other use.',
+    conditions: ['A cellar or other space with no other use is available', 'Pump capacity and power are available for the tank', 'The slab can take the tank', 'Maintenance access to the tank can be kept clear'] },
+  { id: 'vault_above', label: 'Tank inside the building, above grade', image: 'bmp/vault.jpg', where: 'Inside the building, above grade (occupiable floor)', spaceWord: 'of occupiable floor',
+    capability: 'detention', storageCfSf: 6, accessPathFt: 3, accessSides: 2, low: 25, typical: 35, high: 50,
+    costBasis: 'Tank inside the building on an occupiable floor, all-in $/CF: structure, waterproofing, pumps, piping, building coordination. Allowance $25 / $35 / $50+ per CF. The floor area it takes is valued separately: space taken × $/SF/yr × years.',
+    ownership: 'Pump service, confined-space inspection, electrical; concrete and plumbing trades; takes occupiable floor area that would otherwise earn rent or serve the program.',
+    source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. High end is open-ended ($50+).',
+    notes: 'Detention only. Water 6 ft deep weighs about 375 psf (62.4 pcf × 6 ft); the floor structure must be designed for it.',
+    conditions: ['Occupiable floor area is available for the tank', 'The floor structure is designed for the tank (about 375 psf at 6 ft of water)', 'Pump capacity and power are available for the tank', 'Maintenance access to the tank can be kept clear'] }
 ];
 const SW_SPACE_DEFAULTS = { years: 10, sfPerSpace: 300, perSpaceNY: 15000 };
+const SW_EDITABLE_FIELDS = ['storageCfSf', 'low', 'typical', 'high', 'accessPathFt'];
+
+/** The option rows in use: the Qualifier defaults above with any Globals-tab edits (globalSettings.bmpOverrides) applied. */
+function swRows() {
+  const ov = (globalSettings && globalSettings.bmpOverrides) || {};
+  return SW_BMPS.map(def => {
+    const o = ov[def.id] || {};
+    const row = Object.assign({}, def);
+    let edited = false;
+    SW_EDITABLE_FIELDS.forEach(k => {
+      const v = Number(o[k]);
+      if (o[k] !== undefined && o[k] !== '' && isFinite(v) && v >= 0 && !(k === 'storageCfSf' && v === 0)) { row[k] = v; if (v !== def[k]) edited = true; }
+    });
+    const plus = def.id.indexOf('vault') === 0 ? '+' : '';
+    row.costBasis = def.costBasis.replace(/Allowance \$[\d.]+ \/ \$[\d.]+ \/ \$[\d.]+\+? per CF\./, `Allowance $${row.low} / $${row.typical} / $${row.high}${plus} per CF.`)
+      + (edited ? ' Values edited in the Globals tab.' : '');
+    row.edited = edited;
+    return row;
+  });
+}
 
 function defaultStormwaterState() {
   return {
@@ -7004,8 +7050,9 @@ function defaultStormwaterState() {
     tier: 'auto',                  // auto | low | typical | high
     soil: 'unsure',                // yes | no | unsure — infiltration
     baselineId: 'vault',
-    show: { rain_garden: false, cells: false, tank: false, vault: false },   // ticked = included in the report
-    space: { on: false, use: 'parking', perSpace: '', sfPerSpace: SW_SPACE_DEFAULTS.sfPerSpace, perSF: '', years: SW_SPACE_DEFAULTS.years }
+    show: { rain_garden: false, cells: false, tank: false, vault: false, vault_above: false },   // ticked = included in the report
+    space: { on: false, use: 'parking', perSpace: '', sfPerSpace: SW_SPACE_DEFAULTS.sfPerSpace, perSF: '', years: SW_SPACE_DEFAULTS.years,
+             floorPerSF: '' }   // floorPerSF: value of occupiable floor taken by the above-grade indoor tank, $/SF/yr
   };
 }
 let stormwaterState = defaultStormwaterState();
@@ -7086,8 +7133,16 @@ function swSizing(pr) {
 
 function swSpaceValue(row, footprintSF) {
   const s = stormwaterState.space || {};
-  if (!s.on || !(row.accessPathFt > 0) || !(footprintSF > 0)) return null;
+  if (!(footprintSF > 0)) return null;
   const yrs = swNum(s.years);
+  // Above-grade indoor tank: the floor area it takes always carries a value (lost rent / program space)
+  if (row.id === 'vault_above') {
+    const per = swNum(s.floorPerSF);
+    if (!(per > 0)) return { total: 0, missing: true, text: 'Floor value not entered' };
+    return { total: footprintSF * per * yrs, text: `${swFmt(footprintSF)} SF of floor × $${swFmt(per, 2)}/SF/yr × ${yrs} yr` };
+  }
+  // Outside tank: optional, only when that ground could otherwise be used
+  if (row.id !== 'tank' || !s.on) return null;
   if (s.use === 'lease') {
     const annual = footprintSF * swNum(s.perSF);
     return annual > 0 ? { total: annual * yrs, text: `${swFmt(footprintSF)} SF × $${swFmt(swNum(s.perSF), 2)}/SF/yr × ${yrs} yr` } : null;
@@ -7121,7 +7176,7 @@ function computeStormwaterOptions() {
   const pr = swPurpleRoofSummary();
   const size = swSizing(pr);
   const tier = swTier();
-  const all = SW_BMPS.map(r => swOption(r, size, tier));
+  const all = swRows().map(r => swOption(r, size, tier));
   const opts = all.filter(o => stormwaterState.show[o.id]);
   const baseline = null; // Other options are listed for comparison only; "baseline" is used only in the roof comparison
   let prOpt = null;
@@ -7153,7 +7208,7 @@ function renderStormwaterPanel() {
   if (!host) return;
   const s = stormwaterState;
   const r = computeStormwaterOptions();
-  const nOn = SW_BMPS.filter(b => s.show[b.id]).length;
+  const nOn = swRows().filter(b => s.show[b.id]).length;
   const status = document.getElementById('swReportStatus');
   if (status) {
     status.textContent = nOn ? (r.sized ? `In report: ${nOn} option${nOn === 1 ? '' : 's'}` : `${nOn} ticked — needs a volume to print`) : 'Not in report';
@@ -7170,13 +7225,18 @@ function renderStormwaterPanel() {
   html += field('Soil infiltrates', sel('soil', s.soil, [['unsure', 'Not known'], ['yes', 'Yes'], ['no', 'No']]), 'Bioretention and open-bottom cells only retain where the soil infiltrates.');
   html += '</div>';
   const sp = s.space;
-  html += `<div class="sw-row"><span class="sw-row-label">Tank space value</span>
-    <label class="sw-check"><input type="checkbox" data-sw-space="on"${sp.on ? ' checked' : ''}> Space could otherwise be used</label>
+  html += `<div class="sw-row"><span class="sw-row-label">Space valued over</span>
+    <input type="number" min="1" step="1" data-sw="space.years" value="${sp.years}" class="field-input sw-small"> years
+    <span class="sw-muted">Applies to the tank outside (when ticked) and the above-grade indoor tank.</span></div>`;
+  html += `<div class="sw-row"><span class="sw-row-label">Tank outside</span>
+    <label class="sw-check"><input type="checkbox" data-sw-space="on"${sp.on ? ' checked' : ''}> Ground could otherwise be used</label>
     ${sp.on ? `${sel('space.use', sp.use, [['parking', 'Parking'], ['lease', 'Leasable area']])}
       ${sp.use === 'lease'
-        ? `<input type="number" min="0" step="0.5" data-sw="space.perSF" value="${sp.perSF}" placeholder="$/SF/yr" class="field-input sw-small">`
-        : `<input type="number" min="0" step="500" data-sw="space.perSpace" value="${sp.perSpace}" placeholder="${swSiteState() === 'NY' ? '15000' : '$/space/yr'}" class="field-input sw-small"><input type="number" min="1" step="10" data-sw="space.sfPerSpace" value="${sp.sfPerSpace}" title="SF per space" class="field-input sw-small">`}
-      <input type="number" min="1" step="1" data-sw="space.years" value="${sp.years}" title="Years" class="field-input sw-small"> yr` : ''}</div>`;
+        ? `<input type="number" min="0" step="0.5" data-sw="space.perSF" value="${sp.perSF}" placeholder="$/SF/yr" class="field-input sw-small"> $/SF/yr`
+        : `<input type="number" min="0" step="500" data-sw="space.perSpace" value="${sp.perSpace}" placeholder="${swSiteState() === 'NY' ? '15000' : '$/space/yr'}" class="field-input sw-small"> $/space/yr <input type="number" min="1" step="10" data-sw="space.sfPerSpace" value="${sp.sfPerSpace}" class="field-input sw-small"> SF/space`}` : ''}</div>`;
+  html += `<div class="sw-row"><span class="sw-row-label">Indoor, above grade</span>
+    <input type="number" min="0" step="0.5" data-sw="space.floorPerSF" value="${sp.floorPerSF}" placeholder="$/SF/yr" class="field-input sw-small"> $/SF/yr
+    <span class="sw-muted">value of the occupiable floor the tank takes (rent or equivalent)</span></div>`;
 
   const showCost = !excludePricing;
   html += r.sized
@@ -7187,7 +7247,8 @@ function renderStormwaterPanel() {
   r.all.forEach(o => {
     const on = !!s.show[o.id];
     const val = (v, unit) => r.sized ? `${swFmt(v)} ${unit}` : '—';
-    html += `<tr class="${on ? 'sw-on' : 'sw-off'}"><td class="sw-inc"><input type="checkbox" data-sw-show="${o.id}"${on ? ' checked' : ''} title="Include in the report"></td><td>${rpt2Esc(o.label)}</td><td class="num">${val(o.cf, 'CF')}</td><td class="num">${val(o.footprint, 'SF')}</td>${showCost ? `<td class="num">${r.sized ? `${rpt2Money(o.cost)} <span class="sw-muted">(${rpt2Money(o.costLo)}–${rpt2Money(o.costHi)})</span>` : '—'}</td>` : ''}</tr>`;
+    const spaceNote = o.space ? (o.space.missing ? '<br><span class="sw-warn">floor value not entered</span>' : `<br><span class="sw-muted">incl. ${rpt2Money(o.space.total)} space value</span>`) : '';
+    html += `<tr class="${on ? 'sw-on' : 'sw-off'}"><td class="sw-inc"><input type="checkbox" data-sw-show="${o.id}"${on ? ' checked' : ''} title="Include in the report"></td><td>${rpt2Esc(o.label)}</td><td class="num">${val(o.cf, 'CF')}</td><td class="num">${val(o.footprint, 'SF')}</td>${showCost ? `<td class="num">${r.sized ? `${rpt2Money(o.cost)} <span class="sw-muted">(${rpt2Money(o.costLo)}–${rpt2Money(o.costHi)})</span>${spaceNote}` : '—'}</td>` : ''}</tr>`;
   });
   html += '</tbody></table>';
   html += `<div class="sw-note sw-muted">Tick an option to add the "Other stormwater options" page to the report. Nothing ticked = no page.</div>`;
@@ -7257,8 +7318,11 @@ function buildRpt2StormwaterPageHTML(projectInfo, r, opts) {
       ? `${rpt2Money(c.o.cost)}<span class="rpt2-cell-sub">${c.o.pr.parts.some(p => p.baseline) ? 'premium over the baseline roof' : 'full system'}${c.o.cf > 0 ? ` · $${(c.o.cost / c.o.cf).toFixed(0)}/CF` : ''}</span>`
       : `${rpt2Money(c.o.build)}<span class="rpt2-cell-sub">${rpt2Money(c.o.lo)}–${rpt2Money(c.o.hi)} · $${c.o.rate}/CF</span>`) });
     const anySpace = cols.some(c => c.kind === 'bmp' && c.o.space);
-    if (anySpace) rows.push({ label: 'Value of space used', cells: cols.map(c => c.kind === 'bmp' && c.o.space
-      ? `${rpt2Money(c.o.space.total)}<span class="rpt2-cell-sub">${rpt2Esc(c.o.space.text)}</span>` : '<span class="rpt2-no">—</span>') });
+    if (anySpace) rows.push({ label: 'Value of space used', cells: cols.map(c => {
+      if (!(c.kind === 'bmp' && c.o.space)) return '<span class="rpt2-no">—</span>';
+      if (c.o.space.missing) return '<span class="rpt2-muted">Not entered</span><span class="rpt2-cell-sub">floor $/SF/yr needed</span>';
+      return `${rpt2Money(c.o.space.total)}<span class="rpt2-cell-sub">${rpt2Esc(c.o.space.text)}</span>`;
+    }) });
   }
 
   const n = cols.length;
@@ -7286,6 +7350,9 @@ function buildRpt2StormwaterPageHTML(projectInfo, r, opts) {
   }
   if (r.prOpt) notes.push(getEstimatedStorageFootnoteHTML().replace(/^\*/, 'Purple-Roof storage: '));
   if (r.options.some(o => o.row.accessPathFt)) notes.push('Tank space includes a 3 ft access path on two sides of the storage.');
+  if (r.options.some(o => o.id === 'vault_above')) notes.push(r.options.find(o => o.id === 'vault_above').space && r.options.find(o => o.id === 'vault_above').space.missing
+    ? 'The above-grade indoor tank takes occupiable floor area; its value is not included because no $/SF/yr was entered.'
+    : 'The above-grade indoor tank takes occupiable floor area; its value over the period shown is included in its cost.');
   notes.push('Sizing, cost basis, sources and site requirements for each option are in Appendix C.');
   html += notes.map(t => `<div class="rpt2-fine">${t}</div>`).join('');
   html += rpt2CloseSheet(projectInfo, 'Stormwater options');
@@ -7316,7 +7383,7 @@ function buildRpt2BmpSheetHTML(o, r, projectInfo, opts) {
   const plan = row.accessPathFt
     ? `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.plan)} SF of storage, plus a ${row.accessPathFt} ft access path on ${row.accessSides} sides = ${swFmt(o.footprint)} SF.`
     : `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF of footprint = ${swFmt(o.footprint)} SF.`;
-  html += `<div class="rpt2-section-title">How it is sized</div><div class="rpt2-profile-notes">${plan}${showCost ? ` Cost: ${swFmt(o.cf)} CF × $${o.rate}/CF (${r.tier.label}) = ${rpt2Money(o.build)}.` : ''}${o.space ? ` Value of space used: ${rpt2Esc(o.space.text)} = ${rpt2Money(o.space.total)}.` : ''}</div>`;
+  html += `<div class="rpt2-section-title">How it is sized</div><div class="rpt2-profile-notes">${plan}${showCost ? ` Cost: ${swFmt(o.cf)} CF × $${o.rate}/CF (${r.tier.label}) = ${rpt2Money(o.build)}.` : ''}${o.space && !o.space.missing ? ` Value of space used: ${rpt2Esc(o.space.text)} = ${rpt2Money(o.space.total)}.` : ''}</div>`;
   html += `<div class="rpt2-sw-cols"><div><div class="rpt2-section-title">What the site needs</div><ul class="rpt2-list">${conds.map(c => `<li>${rpt2Esc(c)}</li>`).join('')}</ul></div>`;
   html += `<div><div class="rpt2-section-title">Ownership and maintenance</div><div class="rpt2-profile-notes">${rpt2Esc(row.ownership)}</div><div class="rpt2-profile-notes" style="margin-top:0.6em;">${rpt2Esc(row.notes)}</div></div></div>`;
   html += rpt2CloseSheet(projectInfo, 'Stormwater option · ' + row.label);
@@ -7339,7 +7406,7 @@ function buildRpt2StormwaterDetailsInner(r) {
       <div class="rpt2-swd-body">
         <div class="rpt2-swd-name">${rpt2Esc(row.label)}</div>
         <div class="rpt2-swd-where">${rpt2Esc(row.where)}</div>
-        <div class="rpt2-swd-line"><b>Sizing.</b> ${plan}${showCost ? ` ${swFmt(o.cf)} CF × $${o.rate}/CF (${r.tier.label}) = ${rpt2Money(o.build)}.` : ''}${o.space ? ` Space value: ${rpt2Esc(o.space.text)} = ${rpt2Money(o.space.total)}.` : ''}</div>
+        <div class="rpt2-swd-line"><b>Sizing.</b> ${plan}${showCost ? ` ${swFmt(o.cf)} CF × $${o.rate}/CF (${r.tier.label}) = ${rpt2Money(o.build)}.` : ''}${o.space ? (o.space.missing ? ' Floor-area value not entered.' : ` Space value: ${rpt2Esc(o.space.text)} = ${rpt2Money(o.space.total)}.`) : ''}</div>
         <div class="rpt2-swd-line"><b>Site needs.</b> ${conds.map(rpt2Esc).join('; ')}.</div>
         <div class="rpt2-swd-line"><b>Ownership.</b> ${rpt2Esc(row.ownership)} ${rpt2Esc(row.notes)}</div>
       </div>
@@ -7359,7 +7426,7 @@ function buildRpt2StormwaterAppendixInner(r) {
     Purple-Roof storage is the estimated volume of the selected profile(s); its cost is the premium over the roof baseline in each roof area.</div>`;
   if (showCost) h += `<div class="rpt2-section-title">Cost allowances (rev ${SW_DATA_REV}) — ${r.tier.label} column used (${rpt2Esc(r.tier.why)})</div><div class="rpt2-profile-notes">${rpt2Esc(SW_COST_NOTE)}</div>`;
   h += '<table class="rpt2-table" style="margin-top:0.8em;"><thead><tr><th>Option</th><th class="num">Storage CF/SF</th>' + (showCost ? '<th class="num">Low</th><th class="num">Typical</th><th class="num">High</th>' : '') + '</tr></thead><tbody>';
-  SW_BMPS.forEach(b => { h += `<tr><td>${rpt2Esc(b.label)}</td><td class="num">${b.storageCfSf}</td>${showCost ? `<td class="num">$${b.low}/CF</td><td class="num">$${b.typical}/CF</td><td class="num">$${b.high}${b.id === 'vault' ? '+' : ''}/CF</td>` : ''}</tr>`; });
+  swRows().forEach(b => { h += `<tr><td>${rpt2Esc(b.label)}</td><td class="num">${b.storageCfSf}</td>${showCost ? `<td class="num">$${b.low}/CF</td><td class="num">$${b.typical}/CF</td><td class="num">$${b.high}${b.id === 'vault' ? '+' : ''}/CF</td>` : ''}</tr>`; });
   h += '</tbody></table>';
   if (showCost) {
     h += '<div class="rpt2-section-title">Cost basis and sources</div>';
@@ -8164,6 +8231,60 @@ function clearProfileOverride(profileId) {
   renderComparisonTable();
 }
 
+function renderBmpGlobalsTable() {
+  const host = document.getElementById('bmpGlobalsContainer');
+  if (!host) return;
+  const rows = swRows();
+  const ov = (globalSettings.bmpOverrides) || {};
+  const cols = [
+    { k: 'storageCfSf', label: 'Storage<br>CF per SF', step: '0.1' },
+    { k: 'low', label: 'Low<br>$/CF', step: '1' },
+    { k: 'typical', label: 'Typical<br>$/CF', step: '1' },
+    { k: 'high', label: 'High<br>$/CF', step: '1' },
+    { k: 'accessPathFt', label: 'Access path<br>ft (2 sides)', step: '0.5' }
+  ];
+  let h = '<table class="lib-table" style="width:100%; min-width:760px; font-size:12px;"><thead><tr><th style="text-align:left;">Option</th><th style="text-align:left;">Location</th>';
+  cols.forEach(c => { h += `<th style="text-align:right;">${c.label}</th>`; });
+  h += '</tr></thead><tbody>';
+  rows.forEach(r => {
+    const def = SW_BMPS.find(d => d.id === r.id);
+    h += `<tr><td style="font-weight:600;">${rpt2Esc(r.label)}</td><td style="color:#666;">${rpt2Esc(r.where)}</td>`;
+    cols.forEach(c => {
+      const isTankOnly = c.k === 'accessPathFt' && !(def.accessPathFt > 0);
+      if (isTankOnly) { h += '<td style="text-align:right; color:#aaa;">—</td>'; return; }
+      const edited = ov[r.id] && ov[r.id][c.k] !== undefined && Number(ov[r.id][c.k]) !== def[c.k];
+      h += `<td style="text-align:right;"><input type="number" min="0" step="${c.step}" data-bmp-id="${r.id}" data-bmp-field="${c.k}" value="${r[c.k]}"
+        title="Default ${def[c.k]}" style="width:70px; text-align:right; padding:2px 4px; font-size:12px; border:1px solid ${edited ? '#d97706' : '#ccc'}; border-radius:2px; background:${edited ? '#fffbeb' : '#fff'};"></td>`;
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  host.innerHTML = h;
+  if (!host.dataset.wired) {
+    host.dataset.wired = '1';
+    host.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!t.dataset || !t.dataset.bmpId) return;
+      const id = t.dataset.bmpId, k = t.dataset.bmpField;
+      const def = SW_BMPS.find(d => d.id === id);
+      const v = Number(t.value);
+      globalSettings.bmpOverrides = globalSettings.bmpOverrides || {};
+      const o = globalSettings.bmpOverrides[id] = globalSettings.bmpOverrides[id] || {};
+      if (t.value === '' || !isFinite(v) || v < 0 || (k === 'storageCfSf' && v === 0) || v === def[k]) delete o[k]; else o[k] = v;
+      if (!Object.keys(o).length) delete globalSettings.bmpOverrides[id];
+      saveToStorage();
+      setTimeout(() => { renderBmpGlobalsTable(); renderStormwaterPanel(); }, 0);   // after the edited cell has blurred
+    });
+    document.getElementById('resetBmpGlobalsBtn')?.addEventListener('click', () => {
+      if (!confirm('Reset the other stormwater option storage and cost allowances to defaults?')) return;
+      globalSettings.bmpOverrides = {};
+      saveToStorage();
+      renderBmpGlobalsTable();
+      renderStormwaterPanel();
+    });
+  }
+}
+
 function renderMaterialsTable() {
   const container = document.getElementById('materialsTableContainer');
   if (!container) return;
@@ -8174,8 +8295,8 @@ function renderMaterialsTable() {
     mineral_wool:    { min:'0"',    max:'3"',      note:'1" layers; max 3 layers.' },
     honeycomb:       { min:'1"',    max:'5"',      note:'Requires ≥1" NMW above and DL-5 below.' },
     detention_layer: { min:'0.2"',  max:'0.2"',    note:'Fixed. Not adjustable. Always below HC.' },
-    drainage_panel:     { min:'0.5"',  max:'0.5"',    note:'DR-0.5. Traditional/Sponge vegetated with less than 6" soil. $1.00/SF. Dry 0.20 / dead 0.70 / sat 0.70 psf. Flow 6 gpm/ft. Compression 15,000 psf.' },
-    drainage_panel_1in: { min:'1.0"',  max:'1.0"',    note:'DR-1.0. Traditional/Sponge vegetated with 6"+ soil, in lieu of DR-0.5. $1.50/SF. Dry 0.30 / dead 1.20 / sat 1.20 psf. Flow 21 gpm/ft. Compression 9,000 psf.' },
+    drainage_panel:     { min:'0.5"',  max:'0.5"',    note:'DR-0.5. Traditional/Sponge vegetated with less than 6" soil. Price in the Purchase $ column. Dry 0.20 / dead 0.70 / sat 0.70 psf. Flow 6 gpm/ft. Compression 15,000 psf.' },
+    drainage_panel_1in: { min:'1.0"',  max:'1.0"',    note:'DR-1.0. Traditional/Sponge vegetated with 6"+ soil, in lieu of DR-0.5. Price in the Purchase $ column. Dry 0.30 / dead 1.20 / sat 1.20 psf. Flow 21 gpm/ft. Compression 9,000 psf.' },
     filter_fabric:   { min:'0.04"', max:'0.04"',   note:'Fixed. Omit when NMW present.' },
     root_barrier:    { min:'0.05"', max:'0.05"',   note:'Optional. Include when waterproofer requires RB over root-penetrable membranes.' },
     paver:           { min:'2"',    max:'2"',      note:'2" paver + pedestal = NMW+1". Pedestals on HC.' },
