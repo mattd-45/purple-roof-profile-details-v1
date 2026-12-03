@@ -2288,7 +2288,7 @@
       </div>
       <div style="padding:3px 12px 2px; background:#f8f8f4; border-bottom:1px solid #ddd; font-size:10px; color:#666;">
         Used by the Other Stormwater Options panel and report page. Space taken = volume ÷ storage per SF of footprint (+ access path for tanks).
-        Cost = volume × $/CF for the Low / Typical / High column (NY jobs use High). Defaults from the Purple-Roof Qualifier, rev 2026-11-18. Edited cells are highlighted; all fields save automatically.
+        Cost = volume × $/CF for the Low / Typical / High column (NY jobs use High). Defaults from the Purple-Roof Qualifier, rev 2026-11-18. Edited cells and changed images are highlighted; all fields save automatically.
       </div>
       <div id="bmpGlobalsContainer" style="overflow-x:auto;"></div>
     </div>
@@ -4419,6 +4419,7 @@ function loadFromStorage() {
     if (typeof data.projectScopeImageName === 'string') {
       projectScopeImageName = data.projectScopeImageName;
     }
+    if (data.bmpImages && typeof data.bmpImages === 'object') bmpImageOverrides = data.bmpImages;
   }
   applyProjectFormData(loadedProject);
   if (loadedPricingMode) pricingMode = loadedPricingMode;
@@ -4454,6 +4455,7 @@ function saveToStorage() {
     includeProjectScopeImage,
     projectScopeImageData,
     projectScopeImageName,
+    bmpImages: bmpImageOverrides,
     project: collectProjectFormData()
   };
   try {
@@ -6987,13 +6989,14 @@ const SW_SHARED_CONDITIONS = {
 const SW_BMPS = [
   { id: 'rain_garden', label: 'Bioretention pond', image: 'bmp/rain_garden.jpg', where: 'At grade, landscape', spaceWord: 'at grade',
     capability: 'both_if_infiltrating', storageCfSf: 1.2, low: 15, typical: 30, high: 45,
+    slopeRatio: 0, waterDepthFt: 0, freeboardFt: 0, accessPathFt: 0, accessSides: 4,   // standard detail: vertical sides, no added footprint
     costBasis: 'Engineered bioretention basin, all-in $/CF of storage: excavation, engineered media, underdrain, inlet/outlet structures, planting. Allowance $15 / $30 / $45 per CF.',
     ownership: 'Landscape maintenance, sediment removal, plant replacement; landscape/civil trade; occupies at-grade program area.',
     source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. Published: Gardner MA 2025 bioretention $27.03/CF; New Orleans 2024 bioretention $80/CF.',
     notes: 'Detention and retention come from the same footprint.',
     conditions: ['Enough open landscape area for the pond', 'S2', 'S3', 'S4', 'S5', 'The area is not needed for parking, amenity space or access'] },
   { id: 'cells', label: 'Underground passive cells', image: 'bmp/cells.jpg', where: 'Below grade, under paving', spaceWord: 'under paving',
-    capability: 'both_if_infiltrating', storageCfSf: 2.5, low: 9, typical: 14, high: 20,
+    capability: 'both_if_infiltrating', storageCfSf: 2.5, low: 9, typical: 14, high: 20, accessPathFt: 0, accessSides: 4,
     costBasis: 'Underground arch chamber system, all-in $/CF of storage: chambers, stone envelope, excavation, manifolds, paving restoration. Allowance $9 / $14 / $20 per CF.',
     ownership: 'Inspection ports and pretreatment clean-out; sitework trade; excavation during the site utilities phase.',
     source: 'Sempergreen USA budgeting allowances, Nov 18 2026. Reference: City of New Orleans Green Infrastructure Toolkit (2024); City of Gardner Stormwater Management Program (2025); Brentwood Industries Regional Stormwater Cost Analysis. Published: Brentwood arch chamber $9.45–13.24/CF.',
@@ -7022,7 +7025,10 @@ const SW_BMPS = [
     conditions: ['Occupiable floor area is available for the tank', 'The floor structure is designed for the tank (about 375 psf at 6 ft of water)', 'Pump capacity and power are available for the tank', 'Maintenance access to the tank can be kept clear'] }
 ];
 const SW_SPACE_DEFAULTS = { years: 10, sfPerSpace: 300, perSpaceNY: 15000 };
-const SW_EDITABLE_FIELDS = ['storageCfSf', 'low', 'typical', 'high', 'accessPathFt'];
+const SW_EDITABLE_FIELDS = ['storageCfSf', 'low', 'typical', 'high', 'slopeRatio', 'waterDepthFt', 'freeboardFt', 'accessPathFt', 'accessSides'];
+const SW_POND_IDS = ['rain_garden'];   // options that can have side slopes and freeboard
+
+let bmpImageOverrides = {};   // { optionId: dataURL } — uploaded in the Globals tab
 
 /** The option rows in use: the Qualifier defaults above with any Globals-tab edits (globalSettings.bmpOverrides) applied. */
 function swRows() {
@@ -7039,6 +7045,7 @@ function swRows() {
     row.costBasis = def.costBasis.replace(/Allowance \$[\d.]+ \/ \$[\d.]+ \/ \$[\d.]+\+? per CF\./, `Allowance $${row.low} / $${row.typical} / $${row.high}${plus} per CF.`)
       + (edited ? ' Values edited in the Globals tab.' : '');
     row.edited = edited;
+    if (bmpImageOverrides[def.id]) { row.image = bmpImageOverrides[def.id]; row.customImage = true; }
     return row;
   });
 }
@@ -7156,10 +7163,13 @@ function swSpaceValue(row, footprintSF) {
 function swOption(row, size, tier) {
   const cf = size.cf;
   const plan = cf > 0 ? cf / row.storageCfSf : 0;
+  // Storage plan taken as square. Ponds may add side slopes (H:V × (water depth + freeboard)) on all sides,
+  // then any option may add an access path on 2–4 sides.
+  const slopeBand = (row.slopeRatio || 0) * ((row.waterDepthFt || 0) + (row.freeboardFt || 0));
   let footprint = plan;
-  if (row.accessPathFt > 0 && plan > 0) {
-    const side = Math.sqrt(plan), p = row.accessPathFt, sides = row.accessSides || 2;
-    footprint = (side + p * (sides >= 3 ? 2 : 1)) * (side + p * (sides >= 4 ? 2 : 1));
+  if (plan > 0 && (slopeBand > 0 || row.accessPathFt > 0)) {
+    const side = Math.sqrt(plan) + 2 * slopeBand, p = row.accessPathFt || 0, sides = Math.min(4, Math.max(1, row.accessSides || 2));
+    footprint = (side + p * (sides >= 3 ? 2 : 1)) * (side + p * (sides >= 4 ? 2 : (sides >= 2 ? 1 : 0)));
   }
   const rate = row[tier.tier];
   const build = cf * rate, lo = cf * row.low, hi = cf * row.high;
@@ -7167,7 +7177,7 @@ function swOption(row, size, tier) {
   const add = space ? space.total : 0;
   let retention = 'no';
   if (row.capability === 'both_if_infiltrating') retention = stormwaterState.soil === 'yes' ? 'yes' : stormwaterState.soil === 'no' ? 'no' : 'if';
-  return { row, id: row.id, label: row.label, cf, plan, footprint, rate, build, lo, hi, space, cost: build + add, costLo: lo + add, costHi: hi + add,
+  return { row, id: row.id, label: row.label, cf, plan, slopeBand, footprint, rate, build, lo, hi, space, cost: build + add, costLo: lo + add, costHi: hi + add,
     retention, detention: 'yes', meetsRetentionReq: !(size.basis === 'retention' && retention === 'no') };
 }
 
@@ -7349,7 +7359,8 @@ function buildRpt2StormwaterPageHTML(projectInfo, r, opts) {
     notes.push(`Purple-Roof holds ${swFmt(r.prOpt.cf)} CF of the ${swFmt(r.size.cf)} CF required. The remaining ${swFmt(r.size.cf - r.prOpt.cf)} CF would need another option; that combination is not priced here.`);
   }
   if (r.prOpt) notes.push(getEstimatedStorageFootnoteHTML().replace(/^\*/, 'Purple-Roof storage: '));
-  if (r.options.some(o => o.row.accessPathFt)) notes.push('Tank space includes a 3 ft access path on two sides of the storage.');
+  const adds = r.options.filter(o => o.footprint > o.plan + 0.5);
+  if (adds.length) notes.push('Space taken includes ' + adds.map(o => `${o.slopeBand > 0 ? 'side slopes and ' : ''}${o.row.accessPathFt > 0 ? `a ${o.row.accessPathFt} ft access path` : ''} for the ${o.row.label.toLowerCase()}`.replace(/ and  for/, ' for')).join('; ') + '.');
   if (r.options.some(o => o.id === 'vault_above')) notes.push(r.options.find(o => o.id === 'vault_above').space && r.options.find(o => o.id === 'vault_above').space.missing
     ? 'The above-grade indoor tank takes occupiable floor area; its value is not included because no $/SF/yr was entered.'
     : 'The above-grade indoor tank takes occupiable floor area; its value over the period shown is included in its cost.');
@@ -7380,14 +7391,20 @@ function buildRpt2BmpSheetHTML(o, r, projectInfo, opts) {
   html += `<div class="rpt2-bmp-photo"><img src="${row.image}" alt="${rpt2Esc(row.label)}"></div>`;
   html += `<div class="rpt2-tiles cols-${tiles.length}">` + tiles.map(t =>
     `<div class="rpt2-tile"><div class="rpt2-tile-k">${t.k}</div><div class="rpt2-tile-v ${t.cls || ''}${t.v.length > 9 ? ' is-long' : ''}">${t.v}</div>${t.s ? `<div class="rpt2-tile-s">${t.s}</div>` : ''}</div>`).join('') + '</div>';
-  const plan = row.accessPathFt
-    ? `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.plan)} SF of storage, plus a ${row.accessPathFt} ft access path on ${row.accessSides} sides = ${swFmt(o.footprint)} SF.`
-    : `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF of footprint = ${swFmt(o.footprint)} SF.`;
+  const plan = swSizingText(o);
   html += `<div class="rpt2-section-title">How it is sized</div><div class="rpt2-profile-notes">${plan}${showCost ? ` Cost: ${swFmt(o.cf)} CF × $${o.rate}/CF (${r.tier.label}) = ${rpt2Money(o.build)}.` : ''}${o.space && !o.space.missing ? ` Value of space used: ${rpt2Esc(o.space.text)} = ${rpt2Money(o.space.total)}.` : ''}</div>`;
   html += `<div class="rpt2-sw-cols"><div><div class="rpt2-section-title">What the site needs</div><ul class="rpt2-list">${conds.map(c => `<li>${rpt2Esc(c)}</li>`).join('')}</ul></div>`;
   html += `<div><div class="rpt2-section-title">Ownership and maintenance</div><div class="rpt2-profile-notes">${rpt2Esc(row.ownership)}</div><div class="rpt2-profile-notes" style="margin-top:0.6em;">${rpt2Esc(row.notes)}</div></div></div>`;
   html += rpt2CloseSheet(projectInfo, 'Stormwater option · ' + row.label);
   return html;
+}
+
+function swSizingText(o) {
+  const row = o.row;
+  let t = `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.plan)} SF of storage`;
+  if (o.slopeBand > 0) t += `; side slopes ${row.slopeRatio}:1 over ${swFmt((row.waterDepthFt || 0) + (row.freeboardFt || 0), 2)} ft (${row.waterDepthFt || 0} ft water + ${row.freeboardFt || 0} ft freeboard) add ${swFmt(o.slopeBand, 1)} ft on each side`;
+  if (row.accessPathFt > 0) t += `; ${row.accessPathFt} ft access path on ${row.accessSides || 2} side${(row.accessSides || 2) === 1 ? '' : 's'}`;
+  return t + (o.footprint !== o.plan ? ` = ${swFmt(o.footprint)} SF total.` : '.');
 }
 
 function buildRpt2StormwaterDetailsInner(r) {
@@ -7398,9 +7415,7 @@ function buildRpt2StormwaterDetailsInner(r) {
     const row = o.row;
     const isBase = r.baseline && r.baseline.id === o.id;
     const conds = row.conditions.map(c => SW_SHARED_CONDITIONS[c] || c);
-    const plan = row.accessPathFt
-      ? `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.plan)} SF of storage + ${row.accessPathFt} ft access on ${row.accessSides} sides = ${swFmt(o.footprint)} SF.`
-      : `${swFmt(o.cf)} CF ÷ ${row.storageCfSf} CF/SF = ${swFmt(o.footprint)} SF.`;
+    const plan = swSizingText(o);
     h += `<div class="rpt2-swd-card">
       <div class="rpt2-swd-img"><img src="${row.image}" alt=""></div>
       <div class="rpt2-swd-body">
@@ -7425,8 +7440,9 @@ function buildRpt2StormwaterAppendixInner(r) {
     Space taken = volume ÷ storage per SF of footprint; tanks add a 3 ft access path on two sides, with the storage plan taken as square.
     Purple-Roof storage is the estimated volume of the selected profile(s); its cost is the premium over the roof baseline in each roof area.</div>`;
   if (showCost) h += `<div class="rpt2-section-title">Cost allowances (rev ${SW_DATA_REV}) — ${r.tier.label} column used (${rpt2Esc(r.tier.why)})</div><div class="rpt2-profile-notes">${rpt2Esc(SW_COST_NOTE)}</div>`;
-  h += '<table class="rpt2-table" style="margin-top:0.8em;"><thead><tr><th>Option</th><th class="num">Storage CF/SF</th>' + (showCost ? '<th class="num">Low</th><th class="num">Typical</th><th class="num">High</th>' : '') + '</tr></thead><tbody>';
-  swRows().forEach(b => { h += `<tr><td>${rpt2Esc(b.label)}</td><td class="num">${b.storageCfSf}</td>${showCost ? `<td class="num">$${b.low}/CF</td><td class="num">$${b.typical}/CF</td><td class="num">$${b.high}${b.id === 'vault' ? '+' : ''}/CF</td>` : ''}</tr>`; });
+  const addsText = (b) => [b.slopeRatio > 0 && ((b.waterDepthFt || 0) + (b.freeboardFt || 0)) > 0 ? `${b.slopeRatio}:1 slopes, ${b.waterDepthFt || 0} ft water + ${b.freeboardFt || 0} ft freeboard` : '', b.accessPathFt > 0 ? `${b.accessPathFt} ft path, ${b.accessSides || 2} sides` : ''].filter(Boolean).join('; ') || 'None';
+  h += '<table class="rpt2-table" style="margin-top:0.8em;"><thead><tr><th>Option</th><th class="num">Storage CF/SF</th><th>Added to footprint</th>' + (showCost ? '<th class="num">Low</th><th class="num">Typical</th><th class="num">High</th>' : '') + '</tr></thead><tbody>';
+  swRows().forEach(b => { h += `<tr><td>${rpt2Esc(b.label)}</td><td class="num">${b.storageCfSf}</td><td>${rpt2Esc(addsText(b))}</td>${showCost ? `<td class="num">$${b.low}/CF</td><td class="num">$${b.typical}/CF</td><td class="num">$${b.high}${b.id.indexOf('vault') === 0 ? '+' : ''}/CF</td>` : ''}</tr>`; });
   h += '</tbody></table>';
   if (showCost) {
     h += '<div class="rpt2-section-title">Cost basis and sources</div>';
@@ -8231,6 +8247,28 @@ function clearProfileOverride(profileId) {
   renderComparisonTable();
 }
 
+function swResizeImageFile(file, maxPx = 900) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('Could not read the image.'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('That file is not an image this browser can read.'));
+      img.onload = () => {
+        const k = Math.min(1, maxPx / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
 function renderBmpGlobalsTable() {
   const host = document.getElementById('bmpGlobalsContainer');
   if (!host) return;
@@ -8241,48 +8279,81 @@ function renderBmpGlobalsTable() {
     { k: 'low', label: 'Low<br>$/CF', step: '1' },
     { k: 'typical', label: 'Typical<br>$/CF', step: '1' },
     { k: 'high', label: 'High<br>$/CF', step: '1' },
-    { k: 'accessPathFt', label: 'Access path<br>ft (2 sides)', step: '0.5' }
+    { k: 'slopeRatio', label: 'Side slope<br>H:V', step: '0.5', pond: true },
+    { k: 'waterDepthFt', label: 'Water<br>depth ft', step: '0.25', pond: true },
+    { k: 'freeboardFt', label: 'Freeboard<br>ft', step: '0.25', pond: true },
+    { k: 'accessPathFt', label: 'Access path<br>ft', step: '0.5' },
+    { k: 'accessSides', label: 'Path<br>sides', step: '1', min: 1, max: 4 }
   ];
-  let h = '<table class="lib-table" style="width:100%; min-width:760px; font-size:12px;"><thead><tr><th style="text-align:left;">Option</th><th style="text-align:left;">Location</th>';
+  let h = '<table class="lib-table" style="width:100%; min-width:1080px; font-size:12px;"><thead><tr><th style="text-align:left; width:120px;">Image</th><th style="text-align:left;">Option</th>';
   cols.forEach(c => { h += `<th style="text-align:right;">${c.label}</th>`; });
   h += '</tr></thead><tbody>';
   rows.forEach(r => {
     const def = SW_BMPS.find(d => d.id === r.id);
-    h += `<tr><td style="font-weight:600;">${rpt2Esc(r.label)}</td><td style="color:#666;">${rpt2Esc(r.where)}</td>`;
+    h += `<tr><td style="vertical-align:middle;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <img src="${String(r.image).replace(/"/g, '')}" alt="" style="width:56px; height:40px; object-fit:contain; background:#fff; border:1px solid ${r.customImage ? '#d97706' : '#ddd'};">
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <label style="font-size:10px; color:#2d7a3a; cursor:pointer; text-decoration:underline;">Change<input type="file" accept="image/*" data-bmp-img="${r.id}" style="display:none;"></label>
+            ${r.customImage ? `<a href="#" data-bmp-img-reset="${r.id}" style="font-size:10px; color:#92400e;">Reset</a>` : ''}
+          </div>
+        </div></td>
+      <td style="font-weight:600;">${rpt2Esc(r.label)}<div style="font-weight:400; font-size:10px; color:#777;">${rpt2Esc(r.where)}</div></td>`;
     cols.forEach(c => {
-      const isTankOnly = c.k === 'accessPathFt' && !(def.accessPathFt > 0);
-      if (isTankOnly) { h += '<td style="text-align:right; color:#aaa;">—</td>'; return; }
+      const applies = (c.pond ? SW_POND_IDS.includes(r.id) : true) && def[c.k] !== undefined;
+      if (!applies) { h += '<td style="text-align:right; color:#aaa;">—</td>'; return; }
       const edited = ov[r.id] && ov[r.id][c.k] !== undefined && Number(ov[r.id][c.k]) !== def[c.k];
-      h += `<td style="text-align:right;"><input type="number" min="0" step="${c.step}" data-bmp-id="${r.id}" data-bmp-field="${c.k}" value="${r[c.k]}"
-        title="Default ${def[c.k]}" style="width:70px; text-align:right; padding:2px 4px; font-size:12px; border:1px solid ${edited ? '#d97706' : '#ccc'}; border-radius:2px; background:${edited ? '#fffbeb' : '#fff'};"></td>`;
+      h += `<td style="text-align:right;"><input type="number" min="${c.min ?? 0}" ${c.max ? `max="${c.max}"` : ''} step="${c.step}" data-bmp-id="${r.id}" data-bmp-field="${c.k}" value="${r[c.k]}"
+        title="Default ${def[c.k]}" style="width:62px; text-align:right; padding:2px 4px; font-size:12px; border:1px solid ${edited ? '#d97706' : '#ccc'}; border-radius:2px; background:${edited ? '#fffbeb' : '#fff'};"></td>`;
     });
     h += '</tr>';
   });
   h += '</tbody></table>';
+  h += '<div style="padding:4px 12px 8px; font-size:10px; color:#666;">Footprint = storage area (volume ÷ storage per SF, taken as square) + side slopes on all four sides (slope × (water depth + freeboard), ponds only) + access path on the number of sides given. Custom images stay in this browser and in backups; shared links use the standard drawings.</div>';
   host.innerHTML = h;
-  if (!host.dataset.wired) {
-    host.dataset.wired = '1';
-    host.addEventListener('change', (e) => {
-      const t = e.target;
-      if (!t.dataset || !t.dataset.bmpId) return;
-      const id = t.dataset.bmpId, k = t.dataset.bmpField;
-      const def = SW_BMPS.find(d => d.id === id);
-      const v = Number(t.value);
-      globalSettings.bmpOverrides = globalSettings.bmpOverrides || {};
-      const o = globalSettings.bmpOverrides[id] = globalSettings.bmpOverrides[id] || {};
-      if (t.value === '' || !isFinite(v) || v < 0 || (k === 'storageCfSf' && v === 0) || v === def[k]) delete o[k]; else o[k] = v;
-      if (!Object.keys(o).length) delete globalSettings.bmpOverrides[id];
-      saveToStorage();
-      setTimeout(() => { renderBmpGlobalsTable(); renderStormwaterPanel(); }, 0);   // after the edited cell has blurred
-    });
-    document.getElementById('resetBmpGlobalsBtn')?.addEventListener('click', () => {
-      if (!confirm('Reset the other stormwater option storage and cost allowances to defaults?')) return;
-      globalSettings.bmpOverrides = {};
-      saveToStorage();
-      renderBmpGlobalsTable();
-      renderStormwaterPanel();
-    });
-  }
+  if (host.dataset.wired) return;
+  host.dataset.wired = '1';
+  const refresh = () => setTimeout(() => { renderBmpGlobalsTable(); renderStormwaterPanel(); }, 0);   // after the edited cell has blurred
+  host.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (t.dataset && t.dataset.bmpImg) {
+      const file = t.files && t.files[0];
+      if (!file) return;
+      try {
+        bmpImageOverrides[t.dataset.bmpImg] = await swResizeImageFile(file);
+        if (!saveToStorage()) alert('The image is too large to save in this browser. Try a smaller image.');
+      } catch (err) { alert(err.message || 'Could not use that image.'); }
+      refresh();
+      return;
+    }
+    if (!t.dataset || !t.dataset.bmpId) return;
+    const id = t.dataset.bmpId, k = t.dataset.bmpField;
+    const def = SW_BMPS.find(d => d.id === id);
+    let v = Number(t.value);
+    if (k === 'accessSides') v = Math.round(v);
+    globalSettings.bmpOverrides = globalSettings.bmpOverrides || {};
+    const o = globalSettings.bmpOverrides[id] = globalSettings.bmpOverrides[id] || {};
+    const bad = t.value === '' || !isFinite(v) || v < 0 || (k === 'storageCfSf' && v === 0) || (k === 'accessSides' && (v < 1 || v > 4));
+    if (bad || v === def[k]) delete o[k]; else o[k] = v;
+    if (!Object.keys(o).length) delete globalSettings.bmpOverrides[id];
+    saveToStorage();
+    refresh();
+  });
+  host.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('[data-bmp-img-reset]');
+    if (!a) return;
+    e.preventDefault();
+    delete bmpImageOverrides[a.dataset.bmpImgReset];
+    saveToStorage();
+    refresh();
+  });
+  document.getElementById('resetBmpGlobalsBtn')?.addEventListener('click', () => {
+    if (!confirm('Reset the other stormwater option storage, footprint, cost allowances and images to defaults?')) return;
+    globalSettings.bmpOverrides = {};
+    bmpImageOverrides = {};
+    saveToStorage();
+    refresh();
+  });
 }
 
 function renderMaterialsTable() {
@@ -9954,6 +10025,7 @@ function exportBackup() {
     includeProjectScopeImage,
     projectScopeImageData,
     projectScopeImageName,
+    bmpImages: bmpImageOverrides,
     project: collectProjectFormData()
   };
   const json = JSON.stringify(backup, null, 2);
@@ -9993,6 +10065,7 @@ function importBackup(e) {
       if (typeof data.includeProjectScopeImage === 'boolean') includeProjectScopeImage = data.includeProjectScopeImage;
       if (typeof data.projectScopeImageData === 'string') projectScopeImageData = data.projectScopeImageData;
       if (typeof data.projectScopeImageName === 'string') projectScopeImageName = data.projectScopeImageName;
+      if (data.bmpImages && typeof data.bmpImages === 'object') bmpImageOverrides = data.bmpImages;
       saveToStorage();
       alert('Backup imported successfully');
       location.reload();
