@@ -5711,24 +5711,37 @@ function buildAreaComparisonTableHTML(profiles, roofArea, roleMap) {
 }
 
 function calcHoneycombDetention(profile, areaSF) {
-  let thicknessIn = 0;
+  // Detention (Vv) per the NYC DEP Purple Roof Compliance Calculator (Table 4.1 credits, Dec 2026):
+  //   honeycomb @ 90% void + DL-5 detention layer 0.2" @ 90% + needled mineral wool @ 40% — mineral wool only where
+  //   it sits under growing media (vegetated); mineral wool under pavers / aggregate is not credited.
+  let hcIn = 0, nmwIn = 0, dlIn = 0;
   for (const comp of profile.components) {
     const item = QB_ITEMS[comp.qbId];
-    if (!item || item.unit !== 'SF' || !item.tags || !item.tags.includes('honeycomb')) continue;
-    thicknessIn += (item.depth || 0) * (comp.qty || 1);
+    if (!item || item.unit !== 'SF' || !item.tags) continue;
+    const d = (item.depth || 0) * (comp.qty || 1);
+    if (item.tags.includes('honeycomb')) hcIn += d;
+    else if (item.tags.includes('mineral_wool')) nmwIn += d;
+    else if (item.tags.includes('detention_layer')) dlIn += d;
   }
-  if (thicknessIn <= 0) return null;
-
-  const VOID = 0.90;
+  if (hcIn <= 0) return null;
+  const surface = normalizeSurfaceType(profile.surfaceType);
+  const media = (surface !== 'paver' && surface !== 'aggregate') ? (getGrowingMediaDepthIn(profile) || 0) : 0;
+  const nmwCredited = media > 0 ? nmwIn : 0;
+  const HC_VOID = 0.90, NMW_VOID = 0.40, DL_VOID = 0.90;
   const GAL_PER_CF = 7.48051948;
   const area = (areaSF > 0) ? areaSF : null;
-  // CF = SF × (thickness in / 12) × 90% void
-  const cfPerSf = (thicknessIn / 12) * VOID;
+  const storIn = hcIn * HC_VOID + nmwCredited * NMW_VOID + dlIn * DL_VOID;
+  const cfPerSf = storIn / 12;
   const galPerSf = cfPerSf * GAL_PER_CF;
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const basis = [`${r2(hcIn)}" HC × 90%`, nmwCredited > 0 ? `${r2(nmwCredited)}" NMW × 40%` : '', dlIn > 0 ? `${r2(dlIn)}" DL-5 × 90%` : ''].filter(Boolean).join(' + ');
 
   return {
-    thicknessIn: Math.round(thicknessIn * 100) / 100,
+    thicknessIn: r2(hcIn),
+    nmwIn: r2(nmwCredited),
+    dlIn: r2(dlIn),
     voidPct: 90,
+    basis,
     areaSF: area,
     cfPerSf: Math.round(cfPerSf * 1000) / 1000,
     galPerSf: Math.round(galPerSf * 100) / 100,
@@ -5737,7 +5750,7 @@ function calcHoneycombDetention(profile, areaSF) {
   };
 }
 
-/** NYC DEP estimate: soil retention/WQV @ 20% voids; honeycomb detention @ 90% void. No retention under pavers/aggregate. */
+/** NYC DEP estimate (Purple Roof Compliance Calculator): RRv = growing media @ 20%; Vv = HC @ 90% + DL-5 @ 90% + NMW @ 40% (under media only). No retention under pavers/aggregate. */
 function calcNycDepStorage(profile, areaSF) {
   if (!profile) return null;
   const GAL_PER_CF = 7.48051948;
@@ -5766,7 +5779,7 @@ function calcNycDepStorage(profile, areaSF) {
 }
 
 function getEstimatedStorageFootnoteHTML() {
-  return `*Estimated storage: soil retention/WQV @ 20% voids by volume; honeycomb detention @ 90% void. NMW credited only on a per-job basis (not included). DL-5 volume not included pending confirmation. For discussion — confirm with DEP submittal.`;
+  return `*Estimated storage per the NYC DEP Purple Roof Compliance Calculator: retention (RRv) = growing media @ 20% voids; detention (Vv) = honeycomb @ 90% + DL-5 0.2" @ 90% + needled mineral wool @ 40% where under growing media (not credited under pavers). In a combined sewer area WQv = retention + detention. For discussion — confirm with the DEP submittal.`;
 }
 
 function formatNycDepVolume(part) {
@@ -5923,11 +5936,11 @@ function getHoneycombDetentionNote(profile, roofArea) {
 
   const fmt = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
   if (d.areaSF != null) {
-    return `Est. detention: ${fmt(d.cf)} CF (${fmt(d.gal)} gal) — ${fmt(d.areaSF)} SF × ${d.thicknessIn}" HC × ${d.voidPct}% void`
+    return `Est. detention: ${fmt(d.cf)} CF (${fmt(d.gal)} gal) — ${fmt(d.areaSF)} SF × (${d.basis})`
       + ` (${d.cfPerSf.toFixed(3)} CF/SF · ${d.galPerSf.toFixed(2)} gal/SF).`;
   }
   return `Est. detention: ${d.cfPerSf.toFixed(3)} CF/SF · ${d.galPerSf.toFixed(2)} gal/SF`
-    + ` (${d.thicknessIn}" HC × ${d.voidPct}% void; enter roof area for project totals).`;
+    + ` (${d.basis}; enter roof area for project totals).`;
 }
 
 function buildProfileSheetHTML(profile, projectInfo, opts = {}) {
@@ -6035,8 +6048,8 @@ function buildProfileSheetHTML(profile, projectInfo, opts = {}) {
       : `${detentionData.cfPerSf.toFixed(3)} CF/SF · ${detentionData.galPerSf.toFixed(2)} gal/SF`;
     printContent += propRow('Est. Detention Storage', storageVal);
     const calcNote = detentionData.areaSF != null
-      ? `${fmt(detentionData.areaSF)} SF × ${detentionData.thicknessIn}" HC × ${detentionData.voidPct}% void (${detentionData.cfPerSf.toFixed(3)} CF/SF · ${detentionData.galPerSf.toFixed(2)} gal/SF)`
-      : `${detentionData.thicknessIn}" HC × ${detentionData.voidPct}% void — enter roof area for project totals`;
+      ? `${fmt(detentionData.areaSF)} SF × (${detentionData.basis}) (${detentionData.cfPerSf.toFixed(3)} CF/SF · ${detentionData.galPerSf.toFixed(2)} gal/SF)`
+      : `${detentionData.basis} — enter roof area for project totals`;
     printContent += propRow('Detention calc.', calcNote);
   }
   printContent += '</table>';
